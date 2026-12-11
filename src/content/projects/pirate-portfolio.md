@@ -5,7 +5,7 @@ summary: A hand-drawn sea chart where every project is an island; adding a proje
 featured: true
 tech: [Astro, TypeScript, SVG]
 links:
-  github: https://github.com/your-username/your-username.github.io
+  github: https://github.com/GioRusishvili/GioRusishvili.github.io
 island: fort
 ---
 The site you're on. It's a static Astro build. Island positions come from a random generator seeded by each project's name, so the map looks hand-placed but existing islands never move when a new one is added.
