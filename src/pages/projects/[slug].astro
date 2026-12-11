@@ -1,0 +1,17 @@
+---
+import MapPage from '../../components/MapPage.astro';
+import { getProjects } from '../../lib/data';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((p) => ({ params: { slug: p.id }, props: { project: p } }));
+}
+const { project } = Astro.props;
+---
+
+<MapPage
+  active={`projects/${project.id}`}
+  title={`${project.data.title} | Gio Rusishvili`}
+  description={project.data.summary}
+  image={project.data.cover}
+/>

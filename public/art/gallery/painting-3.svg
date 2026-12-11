@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+<!-- Placeholder painting 3. Replace with a photo of your painting (jpg/png) and update src/content/islands/art.md. -->
+<rect width="400" height="300" fill="#5d6670"/><rect y="190" width="400" height="110" fill="#2f4550"/><path d="M0 90 q60 -50 130 -10 q50 -40 110 0 q60 -30 160 10 V0 H0Z" fill="#3a3f46"/><path d="M0 220 q40 -20 80 0 t80 0 t80 0 t80 0 t80 0" fill="none" stroke="#c7d3d6" stroke-width="3"/><path d="M200 120 l-20 50 h14 l-12 40" fill="none" stroke="#f0e6c8" stroke-width="3"/></svg>

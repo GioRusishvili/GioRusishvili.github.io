@@ -1,0 +1,187 @@
+---
+/** The sea chart. Everything is positioned in map units (height = 1000). */
+import { url, type MapIsland } from '../lib/data';
+import { seeded, waveMarks, WEST } from '../lib/layout';
+
+interface Props {
+  islands: MapIsland[];
+  route: string[];
+  width: number;
+  height: number;
+  home: { x: number; y: number };
+  shipAt: { x: number; y: number };
+}
+const { islands, route, width: W, height: H, home, shipAt } = Astro.props;
+
+const art = (name: string) => url(`art/islands/${name}.svg`);
+const compass = { x: WEST + 1560, y: 170, size: 210 };
+const cx = compass.x, cy = compass.y + 8;
+const rhumbs = Array.from({ length: 16 }, (_, i) => {
+  const a = (i / 16) * Math.PI * 2;
+  const r = W * 1.2;
+  return { x2: Math.round(cx + Math.cos(a) * r), y2: Math.round(cy + Math.sin(a) * r) };
+});
+
+const waves = waveMarks(W, [...islands, home, { x: compass.x, y: compass.y }]);
+const wr = seeded('wave-shape');
+const last = islands[islands.length - 1];
+const edgeX = W - 210;
+
+// West coast with the harbor bay at home port.
+const coast =
+  'M-400 0 H118 C150 80 112 170 138 250 C160 320 126 390 150 440 C168 478 210 492 206 528 C202 568 158 586 156 636 C150 716 178 790 146 866 C126 920 152 966 134 1000 H-400 Z';
+---
+
+<svg
+  class="chart"
+  viewBox={`0 0 ${W} ${H}`}
+  width={W}
+  height={H}
+  xmlns="http://www.w3.org/2000/svg"
+  role="img"
+  aria-labelledby="chart-title"
+>
+  <title id="chart-title">Sea chart of Gio's portfolio. Islands are listed in the legend.</title>
+  <defs>
+    <filter id="rough" x="-2%" y="-2%" width="104%" height="104%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="5" />
+      <feDisplacementMap in="SourceGraphic" scale="3" />
+    </filter>
+    <radialGradient id="vignette" cx="50%" cy="50%" r="75%">
+      <stop offset="70%" stop-color="#6b4c2e" stop-opacity="0" />
+      <stop offset="100%" stop-color="#6b4c2e" stop-opacity="0.28" />
+    </radialGradient>
+    <linearGradient id="fade-east" x1="0" x2="1">
+      <stop offset="0" stop-color="#3a2412" stop-opacity="0.55" />
+      <stop offset="1" stop-color="#3a2412" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- faint sea wash -->
+  <rect width={W} height={H} fill="#6f8f9b" opacity="0.1" />
+
+  <!-- rhumb lines from the compass -->
+  <g class="rhumbs" stroke="#3a2412" stroke-width="1" opacity="0.13">
+    {rhumbs.map((r) => <line x1={cx} y1={cy} x2={r.x2} y2={r.y2} />)}
+  </g>
+
+  <!-- wave marks -->
+  <g class="waves" fill="none" stroke="#6f8f9b" stroke-width="1.6" stroke-linecap="round" opacity="0.7">
+    {
+      waves.map((p) => {
+        const s = 0.7 + wr() * 0.6;
+        return <path d={`M${p.x} ${p.y} q6 -6 12 0 t12 0 ${wr() > 0.5 ? 't12 0' : ''}`} stroke-width={1.6 * s} />;
+      })
+    }
+  </g>
+
+  <!-- west coast, ripples, harbor town -->
+  <g class="coast" filter="url(#rough)" transform={`translate(${WEST} 0)`}>
+    <path d={coast} transform="translate(26 0)" fill="none" stroke="#6f8f9b" stroke-width="1" opacity="0.45" />
+    <path d={coast} transform="translate(13 0)" fill="none" stroke="#6f8f9b" stroke-width="1.3" opacity="0.7" />
+    <path d={coast} fill="#dcc28a" stroke="#3a2412" stroke-width="2.4" />
+    <g stroke="#3a2412" stroke-width="1.8" stroke-linejoin="round" fill="#e9d7ae">
+      <path d="M58 520 v-22 l14 -12 l14 12 v22 Z" />
+      <path d="M88 560 v-18 l12 -10 l12 10 v18 Z" />
+      <path d="M50 580 v-16 l11 -9 l11 9 v16 Z" />
+      <path d="M118 506 v-34 l6 -6 l6 6 v34 Z" />
+      <path d="M150 478 v-62 h14 v62" fill="#e9d7ae" />
+      <path d="M146 416 h22 l-11 -16 Z" fill="#8f1d1d" />
+      <path d="M176 520 h44 M176 532 h44" stroke-width="3" />
+    </g>
+    <g fill="none" stroke="#3a2412" stroke-width="1.5" opacity="0.6">
+      <path d="M40 300 q10 -18 20 0 M70 290 q10 -20 20 0 M50 330 q8 -14 16 0" />
+      <path d="M40 760 q10 -18 20 0 M72 780 q10 -20 20 0" />
+      <path d="M-120 180 q12 -22 24 0 M-80 200 q12 -24 24 0 M-200 420 q10 -18 20 0 M-170 440 q12 -22 24 0 M-230 820 q10 -18 20 0 M-60 880 q12 -22 24 0" />
+      <path d="M-260 560 C-180 540 -60 560 50 540" stroke-dasharray="4 6" />
+    </g>
+    <g stroke="#3a2412" stroke-width="1.3" fill="#9aa06a">
+      <circle cx="-150" cy="300" r="7" /><circle cx="-134" cy="312" r="6" /><circle cx="-40" cy="700" r="7" /><circle cx="-24" cy="712" r="6" /><circle cx="-210" cy="650" r="7" />
+    </g>
+  </g>
+  <text class="chart__label chart__label--port" x={WEST + 92} y="642" text-anchor="middle">Home Port</text>
+
+  <!-- dotted voyage route -->
+  <g class="route" fill="none" stroke="#3a2412" stroke-width="3" stroke-dasharray="1 11" stroke-linecap="round">
+    {route.map((d) => <path d={d} />)}
+  </g>
+  {
+    last && (
+      <path
+        class="route-future"
+        d={`M${last.dock.x} ${last.dock.y} C${last.dock.x + 220} ${last.dock.y} ${edgeX - 180} 500 ${edgeX} 500`}
+        fill="none"
+        stroke="url(#fade-east)"
+        stroke-width="3"
+        stroke-dasharray="1 11"
+        stroke-linecap="round"
+      />
+    )
+  }
+
+  <!-- compass rose and monsters -->
+  <image href={url('art/compass.svg')} x={compass.x - compass.size / 2} y={compass.y - compass.size / 2} width={compass.size} height={compass.size} aria-hidden="true" />
+  <image href={url('art/sea-monster.svg')} x={WEST + 640} y="26" width="200" height="92" aria-hidden="true" />
+  <image href={url('art/sea-monster.svg')} x={W - 330} y="840" width="250" height="115" transform={`translate(${2 * W - 410} 0) scale(-1 1)`} aria-hidden="true" />
+
+  <!-- uncharted east edge: the map grows this way -->
+  <g class="uncharted" text-anchor="middle">
+    <text class="chart__label chart__label--note" x={edgeX + 40} y="580">Uncharted waters</text>
+    <text class="chart__note" x={edgeX + 40} y="610">More voyages to come</text>
+  </g>
+
+  <!-- islands -->
+  <g class="islands">
+    {
+      islands.map((isl, i) => {
+        const w = isl.size;
+        const h = Math.round(w * 0.75);
+        return (
+          <a
+            class:list={['island', `island--${isl.kind}`, { 'island--featured': isl.featured }]}
+            href={isl.href}
+            data-sail={isl.id}
+            data-index={i + 1}
+          >
+            <title>{isl.label}</title>
+            <ellipse class="island__ring" cx={isl.x} cy={isl.y + 4} rx={w * 0.55} ry={h * 0.44} />
+            <image href={art(isl.art)} x={isl.x - w / 2} y={isl.y - h / 2} width={w} height={h} />
+            {isl.kind === 'hackathon' && (
+              <g class="pennant" transform={`translate(${isl.x + w * 0.26} ${isl.y - h * 0.18})`}>
+                <path d="M0 0 V-46" stroke="#3a2412" stroke-width="2" />
+                <path d="M0 -46 L30 -38 L0 -30 Z" fill="#8f1d1d" stroke="#3a2412" stroke-width="1.4" />
+                {isl.placement && (
+                  <g class="trophy" transform="translate(10 -6)">
+                    <path d="M0 0 h18 v6 q0 12 -9 12 q-9 0 -9 -12 Z M9 18 v6 M3 26 h12" fill="#d9b25a" stroke="#3a2412" stroke-width="1.6" stroke-linejoin="round" />
+                    <path d="M0 3 q-6 0 -5 6 q1 4 5 4 M18 3 q6 0 5 6 q-1 4 -5 4" fill="none" stroke="#3a2412" stroke-width="1.4" />
+                  </g>
+                )}
+              </g>
+            )}
+            <text class="chart__label island__label" x={isl.x} y={isl.y + h / 2 + 22} text-anchor="middle">
+              {isl.featured && <tspan class="star">★ </tspan>}
+              {isl.label}
+            </text>
+            {isl.placement && (
+              <text class="chart__note" x={isl.x} y={isl.y + h / 2 + 46} text-anchor="middle">
+                {isl.placement}
+              </text>
+            )}
+            <g class="visited-mark" aria-hidden="true" transform={`translate(${isl.x + w * 0.34} ${isl.y - h * 0.3})`}>
+              <path d="M-11 -11 L11 11 M11 -11 L-11 11" />
+            </g>
+          </a>
+        );
+      })
+    }
+  </g>
+
+  <!-- vignette on top of everything but the ship -->
+  <rect width={W} height={H} fill="url(#vignette)" pointer-events="none" />
+
+  <g id="ship" class="ship" transform={`translate(${shipAt.x} ${shipAt.y})`} aria-hidden="true">
+    <g class="ship__body">
+      <image href={url('art/ship.svg')} x="-44" y="-74" width="88" height="81" />
+    </g>
+  </g>
+</svg>

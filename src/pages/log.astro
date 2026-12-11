@@ -1,0 +1,299 @@
+---
+/**
+ * The Captain's Log: everything on one plain, printable page. No JavaScript.
+ * This is the link to put on a CV.
+ */
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { getFixed, getProjects, url, asset } from '../lib/data';
+import { formatMonth, linkLabel } from '../lib/format';
+
+const fixed = await getFixed();
+const byId = Object.fromEntries(fixed.map((f) => [f.id, f]));
+const about = byId.about.data;
+const { Content: AboutBio } = await render(byId.about);
+const skills = byId.skills.data.groups ?? {};
+const contact = byId.contact.data.links ?? [];
+const pdf = byId.resume.data.pdf;
+const projects = (await getProjects()).reverse(); // newest first
+const prettyUrl = (u: string) => u.replace(/^mailto:/, '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+---
+
+<Base
+  title="Captain's Log | Gio Rusishvili"
+  description="Gio Rusishvili on one page: about, what he is looking for, skills, every project, and contact details."
+  bodyClass="log"
+>
+  <div class="log__bar" aria-label="Page actions">
+    <a href={url()}>← Back to the map</a>
+    {pdf && <a href={asset(pdf)} download>Download PDF résumé</a>}
+  </div>
+
+  <main class="log__page">
+    <header class="log__header">
+      <h1>{about.name ?? 'Giorgi Rusishvili'}</h1>
+      <ul class="log__contact">
+        {
+          contact.map((c) => (
+            <li>
+              <a href={c.url}>{prettyUrl(c.url)}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </header>
+
+    <section aria-labelledby="h-about">
+      <h2 id="h-about">About</h2>
+      <div class="prose"><AboutBio /></div>
+      {
+        about.seeking && (
+          <p class="log__seeking">
+            <strong>Currently seeking:</strong> {about.seeking}
+          </p>
+        )
+      }
+    </section>
+
+    <section aria-labelledby="h-skills">
+      <h2 id="h-skills">Skills</h2>
+      <dl class="log__skills">
+        {
+          Object.entries(skills).map(([group, items]) => (
+            <div>
+              <dt>{group}</dt>
+              <dd>{items.join(', ')}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section aria-labelledby="h-projects">
+      <h2 id="h-projects">Projects</h2>
+      {
+        projects.map((p) => (
+          <article class="log__project">
+            <header>
+              <h3>
+                <a href={url(`projects/${p.id}/`)}>{p.data.title}</a>
+                {p.data.featured && <span class="log__star" title="Featured"> ★</span>}
+              </h3>
+              <p class="log__meta">
+                {formatMonth(p.data.date)}
+                {p.data.type === 'hackathon' && <>, hackathon{p.data.placement && <> ({p.data.placement})</>}</>}
+                {p.data.tech.length > 0 && <>. {p.data.tech.join(', ')}</>}
+              </p>
+            </header>
+            <p>{p.data.summary}</p>
+            {Object.keys(p.data.links).length > 0 && (
+              <p class="log__links">
+                {Object.entries(p.data.links).map(([k, href]) => (
+                  <a href={href}>
+                    {linkLabel(k)}
+                    <span class="print-url"> ({prettyUrl(href)})</span>
+                  </a>
+                ))}
+              </p>
+            )}
+          </article>
+        ))
+      }
+    </section>
+
+    <section class="log__contact-section" aria-labelledby="h-contact">
+      <h2 id="h-contact">Contact</h2>
+      <dl class="log__skills">
+        {
+          contact.map((c) => (
+            <div>
+              <dt>{c.label}</dt>
+              <dd>
+                <a href={c.url}>{c.text}</a>
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+  </main>
+</Base>
+
+<style is:global>
+  body.log {
+    background: var(--parchment) var(--paper);
+  }
+  .log__bar {
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: 1rem 1.5rem 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: var(--step--1);
+  }
+  .log__page {
+    max-width: 46rem;
+    margin: 0.75rem auto 3rem;
+    padding: 2.5rem 3rem;
+    background: var(--parchment-light);
+    border: 1px solid rgb(58 36 18 / 0.4);
+    box-shadow: 0 10px 30px -18px rgb(58 36 18 / 0.6);
+  }
+  .log__header {
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 0.8rem;
+    margin-bottom: 1.4rem;
+  }
+  .log__header h1 {
+    font-size: 2.6rem;
+    margin: 0 0 0.3rem;
+  }
+  .log__contact {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.2rem;
+    font-size: var(--step--1);
+  }
+  .log__page section + section {
+    margin-top: 1.6rem;
+  }
+  .log__page h2 {
+    font-size: var(--step-2);
+    border-bottom: 1px solid rgb(58 36 18 / 0.35);
+    padding-bottom: 0.15rem;
+    margin-bottom: 0.7rem;
+  }
+  .log__seeking {
+    border-left: 4px solid var(--wax);
+    padding: 0.4rem 0.8rem;
+    background: rgb(143 29 29 / 0.06);
+  }
+  .log__skills {
+    margin: 0;
+  }
+  .log__skills > div {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 0.75rem;
+    padding: 0.15rem 0;
+  }
+  .log__skills dt {
+    font-weight: 600;
+  }
+  .log__skills dd {
+    margin: 0;
+  }
+  .log__project {
+    break-inside: avoid;
+    margin-bottom: 1.1rem;
+  }
+  .log__project h3 {
+    font-size: var(--step-1);
+    margin: 0;
+  }
+  .log__project h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .log__project h3 a:hover {
+    text-decoration: underline;
+  }
+  .log__star {
+    color: var(--wax);
+  }
+  .log__meta {
+    margin: 0;
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+  .log__project > p {
+    margin: 0.25rem 0 0;
+  }
+  .log__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+    font-size: var(--step--1);
+  }
+  .print-url {
+    display: none;
+  }
+
+  @media (max-width: 600px) {
+    .log__page {
+      padding: 1.6rem 1.2rem;
+      margin-inline: 0.5rem;
+    }
+    .log__header h1 {
+      font-size: 2rem;
+    }
+    .log__skills > div {
+      grid-template-columns: 1fr;
+      gap: 0;
+      padding-bottom: 0.4rem;
+    }
+  }
+
+  @media print {
+    @page {
+      margin: 14mm 16mm;
+    }
+    html,
+    body.log {
+      background: #fff;
+      font-size: 10.5pt;
+      line-height: 1.45;
+    }
+    .log__bar {
+      display: none;
+    }
+    .log__page {
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+      background: none;
+    }
+    .log__page a {
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .print-url {
+      display: inline;
+      color: var(--ink-soft);
+    }
+    .log__seeking {
+      background: none;
+    }
+    .log__page section + section {
+      margin-top: 0.8rem;
+    }
+    html,
+    body.log {
+      font-size: 9.5pt;
+      line-height: 1.4;
+    }
+    .log__header h1 {
+      font-size: 2.1rem;
+    }
+    .log__page h2 {
+      margin-bottom: 0.4rem;
+    }
+    .log__page .prose p {
+      margin-bottom: 0.5em;
+    }
+    .log__project {
+      margin-bottom: 0.55rem;
+    }
+    /* The header already lists every contact link. */
+    .log__contact-section {
+      display: none;
+    }
+  }
+</style>

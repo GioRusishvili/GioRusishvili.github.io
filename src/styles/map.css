@@ -1,0 +1,721 @@
+/* ------------------------------------------------------------------
+   The voyage page: full-screen chart with floating UI
+   ------------------------------------------------------------------ */
+body.voyage {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 50;
+  background: var(--parchment-light);
+  padding: 0.5em 1em;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+/* ---------- chart viewport ---------- */
+.viewport {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+.viewport.is-dragging {
+  cursor: grabbing;
+}
+html.no-js .viewport {
+  overflow: auto;
+  touch-action: auto;
+  cursor: auto;
+}
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.chart {
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.chart image {
+  pointer-events: none;
+}
+
+/* First impression: the chart unrolls from the west (under 1 s). */
+html.js .viewport.intro {
+  animation: chart-unroll 0.8s var(--ease-out) both;
+}
+@keyframes chart-unroll {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* ---------- chart typography ---------- */
+.chart__label {
+  font-family: var(--font-map);
+  font-size: 27px;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--parchment);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+  stroke-opacity: 0.85;
+}
+/* Cartographic convention: project names in italic, fixed places upright. */
+.island--project .island__label,
+.island--hackathon .island__label,
+.chart__label--note {
+  font-style: italic;
+}
+.chart__label--port {
+  font-size: 24px;
+  font-style: italic;
+}
+.chart__note {
+  font-family: var(--font-map);
+  font-style: italic;
+  font-size: 19px;
+  fill: var(--ink-soft);
+  paint-order: stroke;
+  stroke: var(--parchment);
+  stroke-width: 6px;
+}
+.chart .star {
+  fill: var(--wax);
+}
+
+/* ---------- islands ---------- */
+.island {
+  cursor: pointer;
+  outline: none;
+}
+.island__ring {
+  fill: none;
+  stroke: var(--wax);
+  stroke-width: 2.5;
+  stroke-dasharray: 3 9;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.island:hover .island__ring,
+.island:focus-visible .island__ring,
+.island.is-current .island__ring {
+  opacity: 1;
+}
+.island:focus-visible .island__ring {
+  stroke-dasharray: none;
+  stroke-width: 3;
+}
+.island:hover .island__label,
+.island:focus-visible .island__label {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+}
+.visited-mark {
+  display: none;
+  fill: none;
+  stroke: var(--wax);
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.island.is-visited:not(.is-current) .visited-mark {
+  display: inline;
+}
+
+/* ---------- ship ---------- */
+.ship__body.is-west {
+  transform: scaleX(-1);
+}
+.ship__body image {
+  animation: bob 3.2s ease-in-out infinite;
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-2.5px) rotate(-1.2deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ship__body image {
+    animation: none;
+  }
+}
+
+/* ---------- floating UI: shared paper card ---------- */
+.nameplate,
+.legend__box,
+.banner {
+  background: var(--parchment-light) var(--paper);
+  border: 1.5px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 3px var(--parchment-light),
+    inset 0 0 0 4px var(--ink),
+    0 6px 18px -8px rgb(58 36 18 / 0.55);
+}
+
+.nameplate {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  padding: 0.55rem 0.95rem 0.6rem;
+}
+.nameplate a {
+  color: var(--ink);
+  text-decoration: none;
+  display: grid;
+}
+.nameplate__name {
+  font-family: var(--font-map);
+  font-size: var(--step-2);
+  line-height: 1.05;
+}
+.nameplate__role {
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+.log-button {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 30;
+  font-size: var(--step-1);
+}
+body.scroll-open .log-button {
+  z-index: 10;
+}
+
+.banner {
+  position: fixed;
+  top: 92px;
+  left: 12px;
+  z-index: 10;
+  margin: 0;
+  padding: 0.6rem 0.5rem 0.6rem 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-map);
+  font-size: var(--step-1);
+  white-space: nowrap;
+}
+.banner[hidden] {
+  display: none;
+}
+.banner__close {
+  border: 0;
+  background: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--ink-soft);
+  cursor: pointer;
+  padding: 0 0.4rem;
+}
+
+/* ---------- legend (styled like a printed map key) ---------- */
+.legend {
+  position: fixed;
+  left: 12px;
+  bottom: 74px;
+  z-index: 10;
+  max-width: 290px;
+}
+.legend__box > summary {
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-map);
+  font-size: var(--step-1);
+  padding: 0.45rem 1rem;
+  text-align: center;
+  border-bottom: 1px solid transparent;
+}
+.legend__box > summary::-webkit-details-marker {
+  display: none;
+}
+.legend__box > summary::after {
+  content: ' ▾';
+  font-size: 0.8em;
+}
+.legend__box[open] > summary {
+  border-bottom-color: rgb(58 36 18 / 0.4);
+}
+.legend__box[open] > summary::after {
+  content: ' ▴';
+}
+.legend__body {
+  padding: 0.5rem 1rem 0.9rem;
+  max-height: min(56vh, 520px);
+  overflow-y: auto;
+}
+.legend__heading {
+  font-size: var(--step-0);
+  font-style: italic;
+  color: var(--ink-soft);
+  margin: 0.4rem 0 0.2rem;
+}
+.legend ul,
+.legend ol {
+  list-style: none;
+  margin: 0 0 0.4rem;
+  padding: 0;
+}
+.legend li {
+  padding: 0.12rem 0;
+  font-size: var(--step--1);
+  line-height: 1.35;
+}
+.legend li a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.legend li a:hover,
+.legend li a:focus-visible {
+  color: var(--wax);
+  text-decoration: underline;
+}
+.legend li a.is-current {
+  color: var(--wax);
+}
+.legend__star {
+  color: var(--wax);
+  margin-left: 0.3em;
+}
+.legend__tag {
+  margin-left: 0.3em;
+  color: var(--wax);
+}
+.legend__treasure {
+  margin-top: 0.5rem;
+  width: 100%;
+  justify-content: center;
+}
+
+/* ---------- minimap / compass strip ---------- */
+.minimap {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: 50px;
+  z-index: 9;
+  background: rgb(239 224 187 / 0.92);
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  cursor: pointer;
+  touch-action: none;
+}
+.minimap svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.mini-isle {
+  fill: #dcc28a;
+  stroke: var(--ink);
+  stroke-width: 8;
+}
+.mini-isle--star {
+  fill: var(--wax);
+}
+.minimap__view {
+  fill: rgb(111 143 155 / 0.25);
+  stroke: var(--ink);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.minimap__ship {
+  fill: var(--wax);
+  stroke: var(--parchment-light);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ---------- the scroll (island panel) ---------- */
+.scroll {
+  --rod: 22px;
+  position: fixed;
+  top: 72px;
+  right: 14px;
+  bottom: 14px;
+  width: clamp(340px, 34vw, 480px);
+  z-index: 20;
+  display: none;
+  filter: drop-shadow(0 10px 20px rgb(58 36 18 / 0.35));
+}
+.scroll.is-open {
+  display: block;
+}
+.scroll__rod {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  height: var(--rod);
+  border-radius: calc(var(--rod) / 2);
+  background:
+    radial-gradient(circle at 8px 50%, #4a2e17 5px, transparent 6px),
+    radial-gradient(circle at calc(100% - 8px) 50%, #4a2e17 5px, transparent 6px),
+    linear-gradient(#a8784a, #7a4f2b 55%, #4f321b);
+  border: 1.5px solid var(--ink);
+  z-index: 2;
+}
+.scroll__rod--top {
+  top: 0;
+}
+.scroll__rod--bottom {
+  top: calc(100% - var(--rod));
+}
+.scroll__sheet {
+  position: absolute;
+  inset: calc(var(--rod) / 2) 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2.2rem 1.6rem 2rem;
+  background: var(--parchment-light) var(--paper);
+  box-shadow:
+    inset 0 14px 14px -12px rgb(58 36 18 / 0.45),
+    inset 0 -14px 14px -12px rgb(58 36 18 / 0.45),
+    inset 10px 0 18px -14px rgb(58 36 18 / 0.5),
+    inset -10px 0 18px -14px rgb(58 36 18 / 0.5);
+  border-left: 1px solid rgb(58 36 18 / 0.35);
+  border-right: 1px solid rgb(58 36 18 / 0.35);
+}
+.scroll.unroll .scroll__sheet {
+  animation: sheet-unroll 0.55s var(--ease-out) both;
+}
+.scroll.unroll .scroll__rod--bottom {
+  animation: rod-down 0.55s var(--ease-out) both;
+}
+@keyframes sheet-unroll {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes rod-down {
+  from {
+    top: 0;
+  }
+  to {
+    top: calc(100% - var(--rod));
+  }
+}
+.scroll__close {
+  position: sticky;
+  top: -1.2rem;
+  float: right;
+  margin: -1.2rem -0.6rem 0 0.5rem;
+  width: 2.6rem;
+  height: 2.6rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--wax);
+  color: var(--parchment-light);
+  text-decoration: none;
+  font-size: 1.1rem;
+  box-shadow:
+    inset 0 0 0 3px var(--wax-dark),
+    0 2px 4px rgb(0 0 0 / 0.3);
+  z-index: 3;
+}
+.scroll__close:hover {
+  background: var(--wax-dark);
+  color: var(--parchment-light);
+}
+.scroll__article {
+  max-width: 62ch;
+}
+.scroll__article[hidden] {
+  display: none;
+}
+.scroll__article:focus {
+  outline: none;
+}
+.scroll__kicker {
+  font-family: var(--font-map);
+  font-style: italic;
+  font-size: var(--step-1);
+  color: var(--ink-soft);
+  margin: 0 0 0.1rem;
+}
+.scroll__title {
+  font-size: var(--step-3);
+  margin-bottom: 0.6rem;
+}
+.summary {
+  font-size: 1.08rem;
+  margin: 0 0 1rem;
+}
+.honors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0 0 0.6rem;
+  font-family: var(--font-map);
+  font-size: var(--step-1);
+}
+.honors__star {
+  color: var(--wax);
+}
+.tech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+.tech li {
+  font-size: var(--step--1);
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 2px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1.2rem;
+}
+.cover {
+  border: 1.5px solid var(--ink);
+  margin: 0 0 1rem;
+}
+.muted {
+  color: var(--ink-soft);
+}
+
+/* about */
+.about__portrait {
+  float: right;
+  width: 38%;
+  max-width: 160px;
+  margin: 0 0 0.8rem 1rem;
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 0 0 4px var(--parchment-light), 0 0 0 5px var(--ink);
+  transform: rotate(1.5deg);
+}
+.seeking {
+  clear: both;
+  padding: 0.7rem 0.9rem;
+  border-left: 4px solid var(--wax);
+  background: rgb(143 29 29 / 0.07);
+}
+
+/* skills: cargo crates */
+.cargo__group h3 {
+  font-size: var(--step-1);
+  margin: 1rem 0 0.5rem;
+}
+.crates {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.crate {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.95rem;
+  background:
+    linear-gradient(rgb(58 36 18 / 0.18), rgb(58 36 18 / 0.18)) top / 100% 3px no-repeat,
+    linear-gradient(rgb(58 36 18 / 0.18), rgb(58 36 18 / 0.18)) bottom / 100% 3px no-repeat,
+    #d6b47c;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 2px #e2c48f;
+}
+
+/* contact */
+.contact-list {
+  margin: 0 0 1.2rem;
+}
+.contact-list > div {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px dashed rgb(58 36 18 / 0.35);
+}
+.contact-list dt {
+  font-family: var(--font-map);
+  font-size: 1.1rem;
+}
+.contact-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.bottle-form {
+  display: grid;
+  gap: 0.7rem;
+}
+.bottle-form h3 {
+  margin: 0.5rem 0 0;
+}
+.bottle-form label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: var(--step--1);
+}
+.bottle-form input,
+.bottle-form textarea {
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.5rem 0.6rem;
+  background: rgb(255 255 255 / 0.35);
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 2px;
+  color: var(--ink);
+}
+.bottle-form .btn {
+  justify-self: start;
+}
+
+/* art */
+.gallery {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1.2rem;
+}
+.gallery figure {
+  margin: 0;
+}
+.gallery img {
+  display: block;
+  width: 100%;
+  border: 6px solid #6f4b2c;
+  box-shadow: inset 0 0 0 1px var(--ink), 0 3px 8px rgb(58 36 18 / 0.35);
+}
+.gallery figcaption {
+  font-family: var(--font-map);
+  font-style: italic;
+  font-size: 1.05rem;
+  margin-top: 0.3rem;
+}
+
+.noscript-note {
+  position: fixed;
+  top: 92px;
+  left: 12px;
+  max-width: 340px;
+  margin: 0;
+  background: var(--parchment-light);
+  border: 1.5px solid var(--ink);
+  padding: 0.6rem 1rem;
+  z-index: 15;
+}
+html.no-js .scroll {
+  /* Without JS the open scroll is static; the close link goes back home. */
+  animation: none;
+}
+
+/* ---------- phones: bottom sheet, compact chrome ---------- */
+@media (max-width: 720px) {
+  .nameplate {
+    padding: 0.4rem 0.7rem;
+  }
+  .nameplate__name {
+    font-size: var(--step-1);
+  }
+  .nameplate__role {
+    display: none;
+  }
+  .log-button {
+    font-size: var(--step-0);
+    top: 12px;
+    right: 12px;
+  }
+  .banner {
+    top: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 122px;
+    white-space: normal;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    font-size: var(--step-0);
+  }
+  .legend {
+    bottom: 70px;
+    max-width: calc(100vw - 24px);
+  }
+  .legend__body {
+    max-height: 50vh;
+  }
+  .minimap {
+    height: 44px;
+  }
+  .scroll {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    height: 72dvh;
+    --rod: 20px;
+  }
+  .scroll__rod {
+    left: -4px;
+    right: -4px;
+  }
+  .scroll__rod--bottom {
+    top: auto;
+    bottom: -6px;
+  }
+  .scroll__sheet {
+    inset: calc(var(--rod) / 2) 6px 0;
+    padding: 2rem 1.2rem calc(2rem + env(safe-area-inset-bottom));
+  }
+  /* Bottom sheet unrolls upward: the top rod rises from the bottom. */
+  .scroll.unroll .scroll__sheet {
+    animation-name: sheet-unroll-up;
+  }
+  .scroll.unroll .scroll__rod--bottom {
+    animation: none;
+  }
+  .scroll.unroll .scroll__rod--top {
+    animation: rod-up 0.55s var(--ease-out) both;
+  }
+  .about__portrait {
+    width: 34%;
+  }
+}
+@keyframes sheet-unroll-up {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes rod-up {
+  from {
+    top: calc(100% - var(--rod));
+  }
+  to {
+    top: 0;
+  }
+}

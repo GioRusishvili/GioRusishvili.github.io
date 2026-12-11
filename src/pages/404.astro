@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/data';
+---
+
+<Base title="Off the map | Gio Rusishvili" description="This page isn't on the chart.">
+  <main class="lost">
+    <h1>Off the edge of the map</h1>
+    <p>There's no page at this address. It may have been renamed or never existed.</p>
+    <p><a class="btn" href={url()}>Back to the chart</a></p>
+  </main>
+</Base>
+
+<style>
+  .lost {
+    max-width: 34rem;
+    margin: 18vh auto 0;
+    padding: 0 1.5rem;
+    text-align: center;
+  }
+  h1 {
+    font-size: var(--step-3);
+  }
+</style>

@@ -1,0 +1,24 @@
+---
+/** /about, /skills, /contact, /resume, /art */
+import MapPage from '../components/MapPage.astro';
+import { getFixed } from '../lib/data';
+
+export async function getStaticPaths() {
+  const fixed = await getFixed();
+  return fixed.map((f) => ({ params: { island: f.id }, props: { entry: f } }));
+}
+const { entry } = Astro.props;
+const descriptions: Record<string, string> = {
+  about: 'About Gio Rusishvili, and what he is looking for next.',
+  skills: 'Languages, tools and concepts Gio Rusishvili works with.',
+  contact: 'How to get in touch with Gio Rusishvili.',
+  resume: "Gio Rusishvili's résumé as a PDF and as a web page.",
+  art: 'A few paintings by Gio Rusishvili.',
+};
+---
+
+<MapPage
+  active={entry.id}
+  title={`${entry.data.heading} | Gio Rusishvili`}
+  description={descriptions[entry.id] ?? entry.data.heading}
+/>

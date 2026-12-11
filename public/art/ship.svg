@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 110" width="120" height="110">
+<!-- Placeholder ship, facing right. Replace with your own drawing; keep it facing right. -->
+<g stroke="#3a2412" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M10 76 h92 l-12 18 q-34 6 -68 0 Z" fill="#8a5a33"/>
+<path d="M14 82 h84" stroke-width="1.2"/><circle cx="34" cy="86" r="2" fill="#3a2412"/><circle cx="52" cy="87" r="2" fill="#3a2412"/><circle cx="70" cy="86" r="2" fill="#3a2412"/>
+<path d="M10 76 l-4 -10 h18 v10" fill="#8a5a33"/>
+<path d="M44 76 V14 M80 76 V24" />
+<path d="M26 22 q18 6 36 0 q4 14 0 28 q-18 6 -36 0 q-4 -14 0 -28Z" fill="#f4e6c4"/>
+<path d="M28 54 q16 5 32 0 q3 8 0 16 q-16 5 -32 0 q-3 -8 0 -16Z" fill="#f4e6c4"/>
+<path d="M66 32 q14 5 28 0 q3 12 0 24 q-14 5 -28 0 q-3 -12 0 -24Z" fill="#f4e6c4"/>
+<path d="M80 76 l26 -18" stroke-width="1.4"/>
+<path d="M44 14 l18 4 l-18 5Z" fill="#8f1d1d" stroke-width="1.2"/>
+</g>
+<path d="M2 98 q10 -6 20 0 t20 0 t20 0 t20 0 t20 0 t16 0" fill="none" stroke="#6f8f9b" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,146 @@
+/* ------------------------------------------------------------------
+   Tokens
+   ------------------------------------------------------------------ */
+:root {
+  --parchment: #e6d2a4;
+  --parchment-light: #efe0bb;
+  --parchment-deep: #c9ae78;
+  --ink: #3a2412;
+  --ink-soft: #6b4c2e;
+  --sea: #6f8f9b;
+  --wax: #8f1d1d;
+  --wax-dark: #6c1414;
+
+  --font-map: 'IM Fell English', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'Lora', Georgia, serif;
+
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.563rem;
+  --step-3: 1.953rem;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color: var(--ink);
+  background: var(--parchment) var(--paper);
+  font-family: var(--font-body);
+  font-size: 100%;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-map);
+  font-weight: 400;
+  line-height: 1.15;
+  margin: 0 0 0.5em;
+}
+
+a {
+  color: var(--wax);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  color: var(--wax-dark);
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px dashed var(--wax);
+  outline-offset: 3px;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Wax-seal button: the one accent, used for actions. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.5em 1em;
+  border: 0;
+  border-radius: 999px 999px 999px 999px / 80% 70% 90% 75%;
+  background: var(--wax);
+  color: var(--parchment-light);
+  font: 400 var(--step-0) / 1.2 var(--font-map);
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    inset 0 -2px 0 rgb(0 0 0 / 0.25),
+    0 1px 0 rgb(58 36 18 / 0.3);
+}
+.btn:hover {
+  background: var(--wax-dark);
+  color: var(--parchment-light);
+}
+.btn--ghost {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.btn--ghost:hover {
+  background: rgb(58 36 18 / 0.08);
+  color: var(--ink);
+}
+
+/* Shared prose inside scrolls and the Captain's Log */
+.prose > :first-child {
+  margin-top: 0;
+}
+.prose h2 {
+  font-size: var(--step-2);
+  margin-top: 1.3em;
+}
+.prose h3 {
+  font-size: var(--step-1);
+  margin-top: 1.2em;
+}
+.prose p,
+.prose ul,
+.prose ol {
+  margin: 0 0 0.9em;
+}
+.prose code {
+  font-size: 0.9em;
+  background: rgb(58 36 18 / 0.08);
+  padding: 0.05em 0.3em;
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

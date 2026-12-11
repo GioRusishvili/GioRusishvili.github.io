@@ -1,0 +1,180 @@
+---
+/**
+ * Every island URL renders this same page. `active` decides where the ship is
+ * docked and which scroll is open, so direct links work without JavaScript too.
+ */
+import Base from '../layouts/Base.astro';
+import Chart from './Chart.astro';
+import IslandContent from './IslandContent.astro';
+import { getMap, url } from '../lib/data';
+import { WEST } from '../lib/layout';
+import '../styles/map.css';
+
+interface Props {
+  active?: string; // "about" | "projects/<slug>" | undefined (home port)
+  title: string;
+  description: string;
+  image?: string;
+}
+const { active, title, description, image } = Astro.props;
+const map = await getMap();
+const { islands, fixed, projects } = map;
+const activeIsland = islands.find((i) => i.id === active);
+const shipAt = activeIsland?.dock ?? map.home;
+
+const titles: Record<string, string> = {};
+for (const i of islands) titles[i.id] = `${i.label} | Gio Rusishvili`;
+
+const clientData = {
+  home: map.home,
+  width: map.width,
+  height: map.height,
+  homeHref: url(),
+  homeTitle: 'Gio Rusishvili | Portfolio',
+  active: active ?? null,
+  islands: islands.map((i) => ({ id: i.id, href: i.href, title: titles[i.id], dock: i.dock, x: i.x, y: i.y })),
+  featured: islands.filter((i) => i.featured).map((i) => i.id),
+};
+const panelId = (id: string) => `scroll-${id.replace('/', '-')}`;
+---
+
+<Base title={title} description={description} image={image} bodyClass="voyage">
+  <a class="skip-link" href="#legend">Skip to the island list</a>
+
+  <header class="nameplate">
+    <a href={url()} data-home>
+      <span class="nameplate__name">Gio Rusishvili</span>
+      <span class="nameplate__role">Software engineering portfolio</span>
+    </a>
+  </header>
+
+  <a class="log-button btn" href={url('log/')}>
+    <span aria-hidden="true">📜</span> Captain's Log
+  </a>
+
+  <main id="viewport" class="viewport" tabindex="-1">
+    <div id="world" class="world" style={`width:${map.width}px;height:${map.height}px`}>
+      <Chart islands={islands} route={map.route} width={map.width} height={map.height} home={map.home} shipAt={shipAt} />
+    </div>
+  </main>
+
+  {
+    !active && (
+      <p class="banner" id="banner" role="status">
+        <span>Ahoy, I'm Gio. Click an island to set sail.</span>
+        <button class="banner__close" type="button" aria-label="Dismiss">
+          ×
+        </button>
+      </p>
+    )
+  }
+
+  <nav class="legend" id="legend" aria-label="Islands">
+    <details class="legend__box" open>
+      <summary>Legend</summary>
+      <div class="legend__body">
+        <h2 class="legend__heading">Home port</h2>
+        <ul>
+          {
+            islands
+              .filter((i) => i.kind === 'fixed')
+              .map((i) => (
+                <li>
+                  <a href={i.href} data-sail={i.id}>
+                    {i.label}
+                  </a>
+                </li>
+              ))
+          }
+        </ul>
+        <h2 class="legend__heading">Voyages</h2>
+        <ol reversed>
+          {
+            islands
+              .filter((i) => i.kind !== 'fixed')
+              .reverse()
+              .map((i) => (
+                <li>
+                  <a href={i.href} data-sail={i.id}>
+                    {i.label}
+                  </a>
+                  {i.featured && (
+                    <span class="legend__star" title="Featured">
+                      <span aria-hidden="true">★</span>
+                      <span class="sr-only">(featured)</span>
+                    </span>
+                  )}
+                  {i.kind === 'hackathon' && (
+                    <span class="legend__tag" title={i.placement ? `Hackathon, ${i.placement}` : 'Hackathon'}>
+                      <span aria-hidden="true">{i.placement ? '🏆' : '⚑'}</span>
+                      <span class="sr-only">(hackathon{i.placement ? `, ${i.placement}` : ''})</span>
+                    </span>
+                  )}
+                </li>
+              ))
+          }
+        </ol>
+        {
+          clientData.featured.length > 0 && (
+            <a class="btn legend__treasure" href={islands.find((i) => i.featured)!.href} data-treasure>
+              Sail to best treasure
+            </a>
+          )
+        }
+      </div>
+    </details>
+  </nav>
+
+  <div class="minimap" id="minimap" aria-hidden="true">
+    <svg viewBox={`0 0 ${map.width} ${map.height}`} preserveAspectRatio="none">
+      <rect width={map.width} height={map.height} fill="transparent" />
+      <g fill="none" stroke="#3a2412" stroke-width="10" stroke-dasharray="4 30" stroke-linecap="round" vector-effect="non-scaling-stroke">
+        {map.route.map((d) => <path d={d} />)}
+      </g>
+      {islands.map((i) => <ellipse cx={i.x} cy={i.y} rx={i.size * 0.32} ry={i.size * 0.22} class:list={['mini-isle', { 'mini-isle--star': i.featured }]} />)}
+      <path d={`M0 0 H${WEST + 130} C${WEST + 160} 300 ${WEST + 130} 700 ${WEST + 140} 1000 H0 Z`} fill="#dcc28a" stroke="#3a2412" stroke-width="6" />
+      <rect id="minimap-view" class="minimap__view" x="0" y="0" width="1" height={map.height} />
+      <circle id="minimap-ship" class="minimap__ship" cx={shipAt.x} cy={shipAt.y} r="40" />
+    </svg>
+  </div>
+
+  <aside class:list={['scroll', { 'is-open': !!active }]} id="scroll" aria-label="Island details" data-open={active ? 'true' : undefined}>
+    <div class="scroll__rod scroll__rod--top" aria-hidden="true"></div>
+    <div class="scroll__sheet">
+      <a class="scroll__close" href={url()} data-close aria-label="Close and return to the map">✕</a>
+      {
+        fixed.map((f) => (
+          <article class="scroll__article" id={panelId(f.id)} data-panel={f.id} hidden={active !== f.id} aria-labelledby={`${panelId(f.id)}-h`}>
+            <IslandContent fixed={f} headingId={`${panelId(f.id)}-h`} />
+          </article>
+        ))
+      }
+      {
+        projects.map((p) => (
+          <article
+            class="scroll__article"
+            id={panelId(`projects/${p.id}`)}
+            data-panel={`projects/${p.id}`}
+            hidden={active !== `projects/${p.id}`}
+            aria-labelledby={`${panelId(`projects/${p.id}`)}-h`}
+          >
+            <IslandContent project={p} headingId={`${panelId(`projects/${p.id}`)}-h`} />
+          </article>
+        ))
+      }
+    </div>
+    <div class="scroll__rod scroll__rod--bottom" aria-hidden="true"></div>
+  </aside>
+
+  <noscript>
+    <p class="noscript-note">
+      The interactive map needs JavaScript. Everything is also on one page in the <a href={url('log/')}>Captain's Log</a>.
+    </p>
+  </noscript>
+
+  <script type="application/json" id="voyage-data" set:html={JSON.stringify(clientData)} />
+  <script>
+    import { startVoyage } from '../scripts/voyage';
+    startVoyage();
+  </script>
+</Base>

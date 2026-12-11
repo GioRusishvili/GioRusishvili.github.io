@@ -1,0 +1,161 @@
+---
+/** The text inside a scroll: one fixed island or one project. Real text, no images of text. */
+import { render } from 'astro:content';
+import { asset, url, type FixedIsland, type Project } from '../lib/data';
+import { formatMonth, linkLabel } from '../lib/format';
+
+interface Props {
+  fixed?: FixedIsland;
+  project?: Project;
+  headingId: string;
+}
+const { fixed, project, headingId } = Astro.props;
+const entry = (fixed ?? project)!;
+const { Content } = await render(entry);
+const f = fixed?.data;
+const p = project?.data;
+---
+
+{
+  f && (
+    <>
+      <p class="scroll__kicker">{f.label}</p>
+      <h2 id={headingId} class="scroll__title">{f.heading}</h2>
+
+      {fixed!.id === 'about' && (
+        <div class="about">
+          {f.portrait && <img class="about__portrait" src={asset(f.portrait)} alt={f.portraitAlt ?? ''} width="240" height="280" loading="lazy" />}
+          <div class="prose"><Content /></div>
+          {f.seeking && (
+            <p class="seeking">
+              <strong>Currently seeking:</strong> {f.seeking}
+            </p>
+          )}
+        </div>
+      )}
+
+      {fixed!.id === 'skills' && (
+        <div class="cargo">
+          {Object.entries(f.groups ?? {}).map(([group, items]) => (
+            <section class="cargo__group">
+              <h3>{group}</h3>
+              <ul class="crates">
+                {items.map((s) => (
+                  <li class="crate">{s}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <div class="prose"><Content /></div>
+        </div>
+      )}
+
+      {fixed!.id === 'contact' && (
+        <div>
+          <div class="prose"><Content /></div>
+          <dl class="contact-list">
+            {(f.links ?? []).map((l) => (
+              <div>
+                <dt>{l.label}</dt>
+                <dd>
+                  <a href={l.url} rel="me noopener" target={l.url.startsWith('mailto:') ? undefined : '_blank'}>
+                    {l.text}
+                  </a>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {f.formspree && (
+            <form class="bottle-form" action={`https://formspree.io/f/${f.formspree}`} method="POST">
+              <h3>Send a message in a bottle</h3>
+              <label>
+                Your email
+                <input type="email" name="email" required autocomplete="email" />
+              </label>
+              <label>
+                Message
+                <textarea name="message" rows="5" required />
+              </label>
+              <button class="btn" type="submit">Send message</button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {fixed!.id === 'resume' && (
+        <div>
+          <div class="prose"><Content /></div>
+          <p class="actions">
+            {f.pdf && (
+              <a class="btn" href={asset(f.pdf)} download>
+                Download PDF
+              </a>
+            )}
+            <a class="btn btn--ghost" href={url('log/')}>
+              Open the Captain's Log
+            </a>
+          </p>
+        </div>
+      )}
+
+      {fixed!.id === 'art' && (
+        <div>
+          <div class="prose"><Content /></div>
+          <ul class="gallery">
+            {(f.paintings ?? []).map((pt) => (
+              <li>
+                <figure>
+                  <img src={asset(pt.src)} alt={pt.alt} loading="lazy" width="400" height="300" />
+                  <figcaption>
+                    {pt.title}
+                    {pt.year && <span class="muted">, {pt.year}</span>}
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  )
+}
+
+{
+  p && (
+    <>
+      <p class="scroll__kicker">
+        {p.type === 'hackathon' ? `Hackathon, ${formatMonth(p.date)}` : formatMonth(p.date)}
+      </p>
+      <h2 id={headingId} class="scroll__title">
+        {p.title}
+      </h2>
+      {(p.placement || p.featured) && (
+        <p class="honors">
+          {p.placement && <span class="honors__trophy">🏆 {p.placement}</span>}
+          {p.featured && <span class="honors__star">★ Featured</span>}
+        </p>
+      )}
+      <p class="summary">{p.summary}</p>
+      {p.tech.length > 0 && (
+        <ul class="tech" aria-label="Built with">
+          {p.tech.map((t) => (
+            <li>{t}</li>
+          ))}
+        </ul>
+      )}
+      {Object.keys(p.links).length > 0 && (
+        <p class="actions">
+          {Object.entries(p.links).map(([k, href], i) => (
+            <a class={i === 0 ? 'btn' : 'btn btn--ghost'} href={href} target="_blank" rel="noopener">
+              {linkLabel(k)}
+            </a>
+          ))}
+        </p>
+      )}
+      {p.cover && <img class="cover" src={asset(p.cover)} alt={p.coverAlt ?? `Screenshot of ${p.title}`} loading="lazy" />}
+      <div class="prose">
+        <Content />
+      </div>
+    </>
+  )
+}
