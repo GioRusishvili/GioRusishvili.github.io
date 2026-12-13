@@ -77,7 +77,7 @@ for (const i of islands) if (i.year && !years.some((y) => y.year === i.year)) ye
   }
 
   <nav class="legend" id="legend" aria-label="Islands">
-    <details class="legend__box" open>
+    <details class="legend__box">
       <summary>Legend</summary>
       <div class="legend__body">
         <h2 class="legend__heading">Home port</h2>
@@ -135,9 +135,8 @@ for (const i of islands) if (i.year && !years.some((y) => y.year === i.year)) ye
     </details>
   </nav>
 
-  <!-- the torn, burnt sheet and its ruled border, fixed to the screen -->
+  <!-- the torn, burnt edge of the sheet, fixed to the screen -->
   <div class="sheet-edge" aria-hidden="true" style={`border-image-source: url(${url('art/sheet-edge.svg')})`}></div>
-  <div class="sheet-rule" aria-hidden="true"></div>
 
   <!-- the bottom border doubles as a timeline: click or drag to jump along the voyage -->
   <div class="timeline" id="timeline" aria-hidden="true">

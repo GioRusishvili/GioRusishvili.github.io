@@ -5,7 +5,6 @@
 body.voyage {
   --edge: 28px;
   --rule: 30px;
-  --band: 7px;
   --timeline: 42px;
   --ui: 46px;
   --ui-bottom: calc(var(--rule) + var(--timeline) + 12px);
@@ -352,7 +351,7 @@ body.scroll-open .log-button {
   justify-content: center;
 }
 
-/* ---------- the sheet: torn, burnt edge and ruled border ---------- */
+/* ---------- the sheet: torn, burnt edge ---------- */
 .sheet-edge {
   position: fixed;
   inset: 0;
@@ -362,31 +361,6 @@ body.scroll-open .log-button {
   border-image-slice: 60;
   border-image-repeat: round;
 }
-.sheet-rule {
-  --block: 26px;
-  position: fixed;
-  inset: var(--rule);
-  z-index: 8;
-  pointer-events: none;
-  border: 1.3px solid var(--ink);
-  background:
-    repeating-linear-gradient(90deg, var(--ink) 0 var(--block), transparent var(--block) calc(var(--block) * 2)) 0 0 / 100% calc(var(--band) / 2) no-repeat,
-    repeating-linear-gradient(90deg, transparent 0 var(--block), var(--ink) var(--block) calc(var(--block) * 2)) 0 calc(var(--band) / 2) / 100% calc(var(--band) / 2) no-repeat,
-    repeating-linear-gradient(180deg, var(--ink) 0 var(--block), transparent var(--block) calc(var(--block) * 2)) 0 0 / calc(var(--band) / 2) 100% no-repeat,
-    repeating-linear-gradient(180deg, transparent 0 var(--block), var(--ink) var(--block) calc(var(--block) * 2)) calc(var(--band) / 2) 0 / calc(var(--band) / 2) 100% no-repeat,
-    repeating-linear-gradient(180deg, var(--ink) 0 var(--block), transparent var(--block) calc(var(--block) * 2)) 100% 0 / calc(var(--band) / 2) 100% no-repeat,
-    repeating-linear-gradient(180deg, transparent 0 var(--block), var(--ink) var(--block) calc(var(--block) * 2)) calc(100% - var(--band) / 2) 0 / calc(var(--band) / 2) 100% no-repeat,
-    linear-gradient(var(--parchment-light), var(--parchment-light)) 0 0 / 100% var(--band) no-repeat,
-    linear-gradient(var(--parchment-light), var(--parchment-light)) 0 0 / var(--band) 100% no-repeat,
-    linear-gradient(var(--parchment-light), var(--parchment-light)) 100% 0 / var(--band) 100% no-repeat;
-}
-.sheet-rule::after {
-  content: '';
-  position: absolute;
-  inset: var(--band) var(--band) var(--timeline);
-  border: 1px solid var(--ink);
-}
-
 /* ---------- bottom border: timeline strip ---------- */
 .timeline {
   position: fixed;
@@ -771,12 +745,8 @@ html.no-js .scroll {
   body.voyage {
     --edge: 15px;
     --rule: 15px;
-    --band: 4px;
     --timeline: 34px;
     --ui: 24px;
-  }
-  .sheet-rule {
-    --block: 16px;
   }
   .timeline__year {
     padding-top: 11px;

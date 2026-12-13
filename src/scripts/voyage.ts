@@ -436,7 +436,6 @@ export function startVoyage() {
   /* ---------- start ---------- */
   updateSailed(shipLen);
   timelineShip.style.left = `${(shipPos.x / data.width) * 100}%`;
-  if (isPhone.matches) $<HTMLDetailsElement>('.legend__box').open = false;
   if (data.active) {
     // Direct link: docked, scroll already open (no sail animation).
     openScroll(data.active, false);
