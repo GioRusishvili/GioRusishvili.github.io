@@ -21,6 +21,7 @@ export interface MapIsland {
   kind: 'fixed' | 'project' | 'hackathon';
   featured: boolean;
   placement?: string;
+  year?: string;
 }
 
 export async function getProjects() {
@@ -71,6 +72,7 @@ export async function getMap() {
         kind: p.data.type,
         featured: p.data.featured,
         placement: p.data.placement,
+        year: p.data.date.slice(0, 4),
       };
     }),
   ];

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 52" width="64" height="52">
+<!-- Marks featured projects. Replace with your own drawing. -->
+<g stroke="#3a2412" stroke-linejoin="round" stroke-linecap="round">
+<path d="M10 24 Q10 8 32 8 Q54 8 54 24 Z" fill="#e2cc98" stroke-width="1.2"/>
+<path d="M16 24 Q16 12 32 11 Q48 12 48 24 M28 8.4 V24 M36 8.4 V24" fill="none" stroke-width=".6"/>
+<rect x="8" y="24" width="48" height="22" fill="#e2cc98" stroke-width="1.2"/>
+<path d="M10.2 36 v10M12.4 36 v10M14.6 36 v10M16.8 36 v10M19 36 v10M21.2 36 v10M23.4 36 v10M25.6 36 v10M27.8 36 v10M30 36 v10M32.2 36 v10M34.4 36 v10M36.6 36 v10M38.8 36 v10M41 36 v10M43.2 36 v10M45.4 36 v10M47.6 36 v10M49.8 36 v10M52 36 v10M54.2 36 v10" stroke-width=".45"/>
+<path d="M8 30 h48 M26 24 v22 M38 24 v22" stroke-width=".9" fill="none"/>
+<rect x="28.5" y="27" width="7" height="8" fill="#3a2412"/>
+<circle cx="18" cy="21" r="2.4" fill="#efe2bf"/><circle cx="23" cy="19" r="2.4" fill="#efe2bf"/><circle cx="44" cy="20" r="2.4" fill="#efe2bf"/>
+</g></svg>

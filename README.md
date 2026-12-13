@@ -54,12 +54,20 @@ The PDF résumé is kept in sync by hand. The quickest way is to open `/log/` an
 Every drawing is one file in `public/art/`. Replace a file with your own drawing and keep the same name;
 no code changes are needed.
 
+The placeholders are drawn in an 18th-century engraved style: sepia ink only, hatched shading,
+echoing coastlines. Keep to that look and the map stays consistent while you swap pieces in.
+
 | File | What it is |
 | --- | --- |
-| `ship.svg` | The ship. Draw it facing right; it flips automatically when sailing west. |
-| `islands/palm.svg`, `volcano.svg`, `rocky.svg`, `fort.svg`, `shipwreck.svg`, `twin.svg` | Project island variants (4:3) |
+| `ship.svg` | The ship. Draw it facing right with the waterline near the bottom; it flips when sailing west. |
+| `islands/palm.svg`, `volcano.svg`, `rocky.svg`, `fort.svg`, `shipwreck.svg`, `twin.svg` | Project island variants (4:3, island centred) |
 | `islands/quarters.svg`, `cargo.svg`, `bottle.svg`, `papers.svg`, `gallery.svg` | The five home-port islands |
-| `compass.svg`, `sea-monster.svg` | Decorations |
+| `mainland.svg` | The home coast and harbor town (560×1000; the ship docks at x=535, y=545) |
+| `compass.svg`, `kraken.svg` | Decorations |
+| `chest.svg` | Drawn on featured islands |
+| `laurel.svg` | Frames hackathon placings ("2nd place") |
+| `emblem.svg` | Skull and crossed swords on the nameplate |
+| `sheet-edge.svg` | The torn, burnt edge of the sheet (a 9-slice border image, slice 60) |
 | `parchment.jpg` | Paper texture (it tiles, so make the edges seamless) |
 | `portrait.svg` | Your portrait. For a photo, add `portrait.jpg` and change `portrait:` in `about.md`. |
 | `og-default.jpg` | Default link-preview image (1200×630) |
@@ -79,5 +87,5 @@ The repository should be named `<your-username>.github.io` so the site is served
 - `src/lib/data.ts`: loads content and builds the island list
 - `src/components/Chart.astro`: the SVG chart
 - `src/components/MapPage.astro`: the page every island URL renders (ship docked, scroll open)
-- `src/scripts/voyage.ts`: sailing, camera, drag/wheel, minimap, scroll panel, history, ✗ marks
+- `src/scripts/voyage.ts`: sailing, red sailed trail, camera, drag/wheel, timeline strip, scroll panel, history, ✗ marks
 - `src/pages/log.astro`: the Captain's Log, a printable one-page résumé with no JavaScript

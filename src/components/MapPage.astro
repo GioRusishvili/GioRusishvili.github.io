@@ -7,7 +7,7 @@ import Base from '../layouts/Base.astro';
 import Chart from './Chart.astro';
 import IslandContent from './IslandContent.astro';
 import { getMap, url } from '../lib/data';
-import { WEST } from '../lib/layout';
+import '@fontsource/im-fell-english-sc/400.css';
 import '../styles/map.css';
 
 interface Props {
@@ -36,6 +36,10 @@ const clientData = {
   featured: islands.filter((i) => i.featured).map((i) => i.id),
 };
 const panelId = (id: string) => `scroll-${id.replace('/', '-')}`;
+const pct = (x: number) => `${((x / map.width) * 100).toFixed(3)}%`;
+// first island of each year, for the timeline strip
+const years: { year: string; x: number }[] = [];
+for (const i of islands) if (i.year && !years.some((y) => y.year === i.year)) years.push({ year: i.year, x: i.x });
 ---
 
 <Base title={title} description={description} image={image} bodyClass="voyage">
@@ -43,8 +47,11 @@ const panelId = (id: string) => `scroll-${id.replace('/', '-')}`;
 
   <header class="nameplate">
     <a href={url()} data-home>
-      <span class="nameplate__name">Gio Rusishvili</span>
-      <span class="nameplate__role">Software engineering portfolio</span>
+      <img class="nameplate__emblem" src={url('art/emblem.svg')} alt="" width="40" height="40" />
+      <span class="nameplate__text">
+        <span class="nameplate__name">Gio Rusishvili</span>
+        <span class="nameplate__role">Software engineering portfolio</span>
+      </span>
     </a>
   </header>
 
@@ -54,7 +61,7 @@ const panelId = (id: string) => `scroll-${id.replace('/', '-')}`;
 
   <main id="viewport" class="viewport" tabindex="-1">
     <div id="world" class="world" style={`width:${map.width}px;height:${map.height}px`}>
-      <Chart islands={islands} route={map.route} width={map.width} height={map.height} home={map.home} shipAt={shipAt} />
+      <Chart islands={islands} route={map.route} width={map.width} height={map.height} home={map.home} shipAt={shipAt} activeStop={activeIsland ? islands.indexOf(activeIsland) + 1 : 0} />
     </div>
   </main>
 
@@ -105,10 +112,13 @@ const panelId = (id: string) => `scroll-${id.replace('/', '-')}`;
                     </span>
                   )}
                   {i.kind === 'hackathon' && (
-                    <span class="legend__tag" title={i.placement ? `Hackathon, ${i.placement}` : 'Hackathon'}>
-                      <span aria-hidden="true">{i.placement ? '🏆' : '⚑'}</span>
-                      <span class="sr-only">(hackathon{i.placement ? `, ${i.placement}` : ''})</span>
+                    <span class="legend__tag" title="Hackathon">
+                      <span aria-hidden="true">⚑</span>
+                      <span class="sr-only">(hackathon)</span>
                     </span>
+                  )}
+                  {i.placement && (
+                    <span class="legend__placing">{i.placement}</span>
                   )}
                 </li>
               ))
@@ -125,17 +135,24 @@ const panelId = (id: string) => `scroll-${id.replace('/', '-')}`;
     </details>
   </nav>
 
-  <div class="minimap" id="minimap" aria-hidden="true">
-    <svg viewBox={`0 0 ${map.width} ${map.height}`} preserveAspectRatio="none">
-      <rect width={map.width} height={map.height} fill="transparent" />
-      <g fill="none" stroke="#3a2412" stroke-width="10" stroke-dasharray="4 30" stroke-linecap="round" vector-effect="non-scaling-stroke">
-        {map.route.map((d) => <path d={d} />)}
-      </g>
-      {islands.map((i) => <ellipse cx={i.x} cy={i.y} rx={i.size * 0.32} ry={i.size * 0.22} class:list={['mini-isle', { 'mini-isle--star': i.featured }]} />)}
-      <path d={`M0 0 H${WEST + 130} C${WEST + 160} 300 ${WEST + 130} 700 ${WEST + 140} 1000 H0 Z`} fill="#dcc28a" stroke="#3a2412" stroke-width="6" />
-      <rect id="minimap-view" class="minimap__view" x="0" y="0" width="1" height={map.height} />
-      <circle id="minimap-ship" class="minimap__ship" cx={shipAt.x} cy={shipAt.y} r="40" />
-    </svg>
+  <!-- the torn, burnt sheet and its ruled border, fixed to the screen -->
+  <div class="sheet-edge" aria-hidden="true" style={`border-image-source: url(${url('art/sheet-edge.svg')})`}></div>
+  <div class="sheet-rule" aria-hidden="true"></div>
+
+  <!-- the bottom border doubles as a timeline: click or drag to jump along the voyage -->
+  <div class="timeline" id="timeline" aria-hidden="true">
+    <div class="timeline__scale"></div>
+    <span class="timeline__home" style={`left:${pct(map.home.x)}`}>⚓</span>
+    {years.map((y) => (
+      <span class="timeline__year" style={`left:${pct(y.x)}`}>
+        {y.year}
+      </span>
+    ))}
+    {islands.map((i) => (
+      <span class:list={['timeline__isle', { 'timeline__isle--star': i.featured }]} style={`left:${pct(i.x)}`} />
+    ))}
+    <span class="timeline__view" id="timeline-view"></span>
+    <img class="timeline__ship" id="timeline-ship" src={url('art/ship.svg')} alt="" style={`left:${pct(shipAt.x)}`} />
   </div>
 
   <aside class:list={['scroll', { 'is-open': !!active }]} id="scroll" aria-label="Island details" data-open={active ? 'true' : undefined}>

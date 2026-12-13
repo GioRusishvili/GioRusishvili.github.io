@@ -1,7 +1,14 @@
 /* ------------------------------------------------------------------
    The voyage page: full-screen chart with floating UI
    ------------------------------------------------------------------ */
+/* Frame geometry: torn edge, ruled border, timeline strip, and where floating UI sits. */
 body.voyage {
+  --edge: 28px;
+  --rule: 30px;
+  --band: 7px;
+  --timeline: 42px;
+  --ui: 46px;
+  --ui-bottom: calc(var(--rule) + var(--timeline) + 12px);
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
@@ -17,7 +24,7 @@ body.voyage {
   padding: 0.5em 1em;
 }
 .skip-link:focus {
-  top: 12px;
+  top: var(--ui);
 }
 
 /* ---------- chart viewport ---------- */
@@ -99,11 +106,38 @@ html.js .viewport.intro {
 .chart .star {
   fill: var(--wax);
 }
+.chart__title text {
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--parchment);
+  stroke-width: 6px;
+  stroke-opacity: 0.7;
+}
+.chart__title-small {
+  font-family: 'IM Fell English SC', var(--font-map);
+  font-size: 26px;
+  letter-spacing: 0.32em;
+}
+.chart__title-large {
+  font-family: 'IM Fell English SC', var(--font-map);
+  font-size: 54px;
+  letter-spacing: 0.2em;
+}
+.route-sailed {
+  stroke: var(--wax);
+  stroke-width: 3.2;
+  stroke-dasharray: 11 8;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
 
 /* ---------- islands ---------- */
 .island {
   cursor: pointer;
   outline: none;
+}
+.island__hit {
+  fill: transparent;
 }
 .island__ring {
   fill: none;
@@ -162,7 +196,7 @@ html.js .viewport.intro {
 .nameplate,
 .legend__box,
 .banner {
-  background: var(--parchment-light) var(--paper);
+  background: linear-gradient(rgb(239 226 191 / 0.62), rgb(239 226 191 / 0.62)), var(--paper) var(--parchment-light);
   border: 1.5px solid var(--ink);
   box-shadow:
     inset 0 0 0 3px var(--parchment-light),
@@ -172,14 +206,24 @@ html.js .viewport.intro {
 
 .nameplate {
   position: fixed;
-  top: 12px;
-  left: 12px;
+  top: var(--ui);
+  left: var(--ui);
   z-index: 10;
-  padding: 0.55rem 0.95rem 0.6rem;
+  padding: 0.5rem 0.95rem 0.55rem 0.7rem;
 }
 .nameplate a {
   color: var(--ink);
   text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.nameplate__emblem {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.nameplate__text {
   display: grid;
 }
 .nameplate__name {
@@ -194,8 +238,8 @@ html.js .viewport.intro {
 
 .log-button {
   position: fixed;
-  top: 14px;
-  right: 14px;
+  top: calc(var(--ui) + 4px);
+  right: var(--ui);
   z-index: 30;
   font-size: var(--step-1);
 }
@@ -205,8 +249,8 @@ body.scroll-open .log-button {
 
 .banner {
   position: fixed;
-  top: 92px;
-  left: 12px;
+  top: calc(var(--ui) + 76px);
+  left: var(--ui);
   z-index: 10;
   margin: 0;
   padding: 0.6rem 0.5rem 0.6rem 1.1rem;
@@ -233,8 +277,8 @@ body.scroll-open .log-button {
 /* ---------- legend (styled like a printed map key) ---------- */
 .legend {
   position: fixed;
-  left: 12px;
-  bottom: 74px;
+  left: var(--ui);
+  bottom: var(--ui-bottom);
   z-index: 10;
   max-width: 290px;
 }
@@ -308,53 +352,128 @@ body.scroll-open .log-button {
   justify-content: center;
 }
 
-/* ---------- minimap / compass strip ---------- */
-.minimap {
+/* ---------- the sheet: torn, burnt edge and ruled border ---------- */
+.sheet-edge {
   position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  height: 50px;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  border: var(--edge) solid transparent;
+  border-image-slice: 60;
+  border-image-repeat: round;
+}
+.sheet-rule {
+  --block: 26px;
+  position: fixed;
+  inset: var(--rule);
+  z-index: 8;
+  pointer-events: none;
+  border: 1.3px solid var(--ink);
+  background:
+    repeating-linear-gradient(90deg, var(--ink) 0 var(--block), transparent var(--block) calc(var(--block) * 2)) 0 0 / 100% calc(var(--band) / 2) no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 var(--block), var(--ink) var(--block) calc(var(--block) * 2)) 0 calc(var(--band) / 2) / 100% calc(var(--band) / 2) no-repeat,
+    repeating-linear-gradient(180deg, var(--ink) 0 var(--block), transparent var(--block) calc(var(--block) * 2)) 0 0 / calc(var(--band) / 2) 100% no-repeat,
+    repeating-linear-gradient(180deg, transparent 0 var(--block), var(--ink) var(--block) calc(var(--block) * 2)) calc(var(--band) / 2) 0 / calc(var(--band) / 2) 100% no-repeat,
+    repeating-linear-gradient(180deg, var(--ink) 0 var(--block), transparent var(--block) calc(var(--block) * 2)) 100% 0 / calc(var(--band) / 2) 100% no-repeat,
+    repeating-linear-gradient(180deg, transparent 0 var(--block), var(--ink) var(--block) calc(var(--block) * 2)) calc(100% - var(--band) / 2) 0 / calc(var(--band) / 2) 100% no-repeat,
+    linear-gradient(var(--parchment-light), var(--parchment-light)) 0 0 / 100% var(--band) no-repeat,
+    linear-gradient(var(--parchment-light), var(--parchment-light)) 0 0 / var(--band) 100% no-repeat,
+    linear-gradient(var(--parchment-light), var(--parchment-light)) 100% 0 / var(--band) 100% no-repeat;
+}
+.sheet-rule::after {
+  content: '';
+  position: absolute;
+  inset: var(--band) var(--band) var(--timeline);
+  border: 1px solid var(--ink);
+}
+
+/* ---------- bottom border: timeline strip ---------- */
+.timeline {
+  position: fixed;
+  left: var(--rule);
+  right: var(--rule);
+  bottom: var(--rule);
+  height: var(--timeline);
   z-index: 9;
-  background: rgb(239 224 187 / 0.92);
-  border: 1.5px solid var(--ink);
-  border-radius: 3px;
+  background: var(--parchment-light) var(--paper);
+  border: 1.3px solid var(--ink);
+  border-top-width: 1px;
   cursor: pointer;
   touch-action: none;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.minimap svg {
-  width: 100%;
-  height: 100%;
-  display: block;
+.timeline__scale {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 11px;
+  background:
+    repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 60px) 0 0 / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 12px) 0 0 / 100% 5px no-repeat;
+  opacity: 0.7;
 }
-.mini-isle {
-  fill: #dcc28a;
-  stroke: var(--ink);
-  stroke-width: 8;
+.timeline__year {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1.3px solid var(--ink);
+  padding: 12px 0 0 5px;
+  font-family: var(--font-map);
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--ink);
 }
-.mini-isle--star {
-  fill: var(--wax);
+.timeline__home {
+  position: absolute;
+  top: 14px;
+  transform: translateX(-50%);
+  font-size: 14px;
+  line-height: 1;
+  color: var(--ink);
 }
-.minimap__view {
-  fill: rgb(111 143 155 / 0.25);
-  stroke: var(--ink);
-  stroke-width: 3;
-  vector-effect: non-scaling-stroke;
+.timeline__isle {
+  position: absolute;
+  top: 26px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  background: var(--parchment-light);
 }
-.minimap__ship {
-  fill: var(--wax);
-  stroke: var(--parchment-light);
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
+.timeline__isle--star {
+  background: var(--wax);
+  border-color: var(--wax-dark);
+}
+.timeline__view {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-left: 2px solid var(--ink);
+  border-right: 2px solid var(--ink);
+  background: rgb(58 36 18 / 0.09);
+}
+.timeline__ship {
+  position: absolute;
+  top: 50%;
+  height: 34px;
+  width: auto;
+  transform: translate(-50%, -58%);
+  pointer-events: none;
+}
+.timeline__ship.is-west {
+  transform: translate(-50%, -58%) scaleX(-1);
 }
 
 /* ---------- the scroll (island panel) ---------- */
 .scroll {
   --rod: 22px;
   position: fixed;
-  top: 72px;
-  right: 14px;
-  bottom: 14px;
+  top: calc(var(--ui) + 56px);
+  right: var(--ui);
+  bottom: var(--ui-bottom);
   width: clamp(340px, 34vw, 480px);
   z-index: 20;
   display: none;
@@ -388,7 +507,7 @@ body.scroll-open .log-button {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 2.2rem 1.6rem 2rem;
-  background: var(--parchment-light) var(--paper);
+  background: linear-gradient(rgb(239 226 191 / 0.62), rgb(239 226 191 / 0.62)), var(--paper) var(--parchment-light);
   box-shadow:
     inset 0 14px 14px -12px rgb(58 36 18 / 0.45),
     inset 0 -14px 14px -12px rgb(58 36 18 / 0.45),
@@ -476,6 +595,21 @@ body.scroll-open .log-button {
 }
 .honors__star {
   color: var(--wax);
+}
+.honors__laurel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.honors__laurel img {
+  width: 3.4em;
+  height: auto;
+  margin: -0.4em 0;
+}
+.legend__placing {
+  margin-left: 0.3em;
+  font-style: italic;
+  color: var(--ink-soft);
 }
 .tech {
   display: flex;
@@ -618,8 +752,8 @@ body.scroll-open .log-button {
 
 .noscript-note {
   position: fixed;
-  top: 92px;
-  left: 12px;
+  top: calc(var(--ui) + 76px);
+  left: var(--ui);
   max-width: 340px;
   margin: 0;
   background: var(--parchment-light);
@@ -634,8 +768,35 @@ html.no-js .scroll {
 
 /* ---------- phones: bottom sheet, compact chrome ---------- */
 @media (max-width: 720px) {
+  body.voyage {
+    --edge: 15px;
+    --rule: 15px;
+    --band: 4px;
+    --timeline: 34px;
+    --ui: 24px;
+  }
+  .sheet-rule {
+    --block: 16px;
+  }
+  .timeline__year {
+    padding-top: 11px;
+    font-size: 13px;
+  }
+  .timeline__isle {
+    top: 21px;
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+  }
+  .timeline__ship {
+    height: 26px;
+  }
   .nameplate {
-    padding: 0.4rem 0.7rem;
+    padding: 0.35rem 0.6rem 0.35rem 0.45rem;
+  }
+  .nameplate__emblem {
+    width: 28px;
+    height: 28px;
   }
   .nameplate__name {
     font-size: var(--step-1);
@@ -645,28 +806,22 @@ html.no-js .scroll {
   }
   .log-button {
     font-size: var(--step-0);
-    top: 12px;
-    right: 12px;
   }
   .banner {
     top: auto;
     left: 50%;
     transform: translateX(-50%);
-    bottom: 122px;
+    bottom: calc(var(--ui-bottom) + 52px);
     white-space: normal;
     width: max-content;
     max-width: calc(100vw - 24px);
     font-size: var(--step-0);
   }
   .legend {
-    bottom: 70px;
-    max-width: calc(100vw - 24px);
+    max-width: calc(100vw - 2 * var(--ui));
   }
   .legend__body {
     max-height: 50vh;
-  }
-  .minimap {
-    height: 44px;
   }
   .scroll {
     left: 0;
@@ -674,7 +829,7 @@ html.no-js .scroll {
     top: auto;
     bottom: 0;
     width: auto;
-    height: 72dvh;
+    height: 64dvh;
     --rod: 20px;
   }
   .scroll__rod {

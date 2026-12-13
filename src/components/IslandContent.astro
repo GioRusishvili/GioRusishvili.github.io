@@ -131,7 +131,12 @@ const p = project?.data;
       </h2>
       {(p.placement || p.featured) && (
         <p class="honors">
-          {p.placement && <span class="honors__trophy">🏆 {p.placement}</span>}
+          {p.placement && (
+            <span class="honors__laurel">
+              <img src={asset('art/laurel.svg')} alt="" width="160" height="70" />
+              {p.placement}
+            </span>
+          )}
           {p.featured && <span class="honors__star">★ Featured</span>}
         </p>
       )}

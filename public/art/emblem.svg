@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<!-- Nameplate emblem: skull and crossed swords. Replace with your own drawing. -->
+<g stroke="#3a2412" stroke-linecap="round" stroke-linejoin="round">
+<path d="M10 54 L52 14 M54 54 L12 14" stroke-width="2.4"/>
+<path d="M8 50 l6 6 M50 56 l6 -6 M48 12 l6 6 M10 18 l6 -6" stroke-width="1.6"/>
+<path d="M32 10 Q16 10 16 26 Q16 34 22 37 V44 H42 V37 Q48 34 48 26 Q48 10 32 10Z" fill="#efe2bf" stroke-width="1.4"/>
+<path d="M22 22 q2 -6 8 -6 M38 15 q4 1 6 5" fill="none" stroke-width=".6"/>
+<ellipse cx="25.5" cy="27" rx="4.5" ry="4" fill="#3a2412"/><ellipse cx="38.5" cy="27" rx="4.5" ry="4" fill="#3a2412"/>
+<path d="M32 31 l-2.5 5 h5 z" fill="#3a2412"/><path d="M26 44 v-4 M30 44 v-4 M34 44 v-4 M38 44 v-4" stroke-width=".9"/>
+</g></svg>
