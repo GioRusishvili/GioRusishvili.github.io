@@ -1,25 +1,26 @@
 /**
  * The voyage: sailing along the route, camera, panning, timeline strip, scroll panel,
  * per-island URLs and the Back button. Plain TypeScript, no framework.
+ *
+ * The page carries two charts of the same voyage: "h" runs west → east, "v" runs
+ * north → south for portrait phones. CSS shows one; this script drives that one and
+ * carries the ship across (by position along the route) when the screen turns.
  */
 
 type Pt = { x: number; y: number };
-interface IslandData {
-  id: string;
-  href: string;
-  title: string;
-  dock: Pt;
-  x: number;
-  y: number;
-}
-interface VoyageData {
-  home: Pt;
+type Orient = 'h' | 'v';
+interface ChartData {
   width: number;
   height: number;
+  home: Pt;
+  pos: [number, number][];
+}
+interface VoyageData {
+  charts: Record<Orient, ChartData>;
   homeHref: string;
   homeTitle: string;
   active: string | null;
-  islands: IslandData[];
+  islands: { id: string; href: string; title: string }[];
   featured: string[];
 }
 interface HistoryState {
@@ -29,74 +30,125 @@ interface HistoryState {
 
 const MAX_SAIL_MS = 1500;
 const VISITED_KEY = 'gio-voyage-visited';
+/** Keep in step with the media query in styles/map.css. */
+const PORTRAIT = '(orientation: portrait) and (max-width: 900px)';
+const STEP = 6; // route sample spacing, in map units
+
+/** One chart's elements and route geometry. */
+class Chart {
+  readonly world: HTMLElement;
+  readonly ship: SVGGElement;
+  readonly shipBody: SVGGElement;
+  readonly sailedPath: SVGPathElement;
+  readonly timeline: HTMLElement;
+  readonly timelineView: HTMLElement;
+  readonly timelineShip: HTMLElement;
+  readonly size: Pt;
+  readonly length: number; // along the voyage
+  stopAt: number[] = [0]; // stop 0 is home port; stop k (k ≥ 1) is island k-1
+  totalLen = 0;
+  samples: Pt[] = [];
+  sailedMax = 0;
+  private measured = false;
+
+  constructor(
+    readonly orient: Orient,
+    readonly data: ChartData,
+  ) {
+    const q = <T extends Element>(root: Element, sel: string) => root.querySelector(sel) as T;
+    this.world = document.querySelector(`.world[data-orient="${orient}"]`)!;
+    this.timeline = document.querySelector(`.timeline[data-orient="${orient}"]`)!;
+    this.ship = q(this.world, '.ship');
+    this.shipBody = q(this.world, '.ship__body');
+    this.sailedPath = q(this.world, '.route-sailed');
+    this.timelineView = q(this.timeline, '.timeline__view');
+    this.timelineShip = q(this.timeline, '.timeline__ship');
+    this.size = { x: data.width, y: data.height };
+    this.length = orient === 'h' ? data.width : data.height;
+  }
+
+  /** Coordinate along the voyage. */
+  along(p: Pt) {
+    return this.orient === 'h' ? p.x : p.y;
+  }
+
+  /** Measure the route once, the first time this chart is shown. */
+  measure() {
+    if (this.measured) return;
+    this.measured = true;
+    const segments = Array.from(this.world.querySelectorAll<SVGPathElement>('.route path'));
+    const segLen = segments.map((s) => s.getTotalLength());
+    segLen.forEach((l, i) => this.stopAt.push(this.stopAt[i] + l));
+    this.totalLen = this.stopAt[this.stopAt.length - 1];
+    // Sample the whole route once: sailing and the red trail then read from this
+    // table instead of measuring SVG paths every frame.
+    for (let L = 0, i = 0; L <= this.totalLen + STEP; L += STEP) {
+      const len = Math.min(L, this.totalLen);
+      while (i < segments.length - 1 && len > this.stopAt[i + 1]) i++;
+      const p = segments.length ? segments[i].getPointAtLength(len - this.stopAt[i]) : this.data.home;
+      this.samples.push({ x: p.x, y: p.y });
+      if (len >= this.totalLen) break;
+    }
+  }
+
+  pointAt(len: number): Pt {
+    const t = Math.max(0, Math.min(this.totalLen, len)) / STEP;
+    const i = Math.min(this.samples.length - 1, Math.floor(t));
+    const a = this.samples[i], b = this.samples[Math.min(this.samples.length - 1, i + 1)], k = t - i;
+    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+  }
+
+  /** Route length → stop number with a fraction (2.5 = halfway between stops 2 and 3). */
+  toStops(len: number) {
+    const s = this.stopAt;
+    for (let k = 0; k < s.length - 1; k++) if (len < s[k + 1]) return k + (len - s[k]) / (s[k + 1] - s[k] || 1);
+    return s.length - 1;
+  }
+  fromStops(stops: number) {
+    const k = Math.min(this.stopAt.length - 1, Math.floor(stops));
+    const next = this.stopAt[Math.min(this.stopAt.length - 1, k + 1)];
+    return this.stopAt[k] + (next - this.stopAt[k]) * (stops - k);
+  }
+
+  /** The stretch already sailed is redrawn in red, up to the farthest point reached. */
+  updateSailed(len: number, force = false) {
+    if (!force && len <= this.sailedMax + 0.5) return;
+    this.sailedMax = len;
+    const n = Math.floor(len / STEP);
+    let d = '';
+    for (let i = 0; i <= n && i < this.samples.length; i++) d += (i ? 'L' : 'M') + this.samples[i].x.toFixed(1) + ' ' + this.samples[i].y.toFixed(1);
+    const end = this.pointAt(len);
+    this.sailedPath.setAttribute('d', d + `L${end.x.toFixed(1)} ${end.y.toFixed(1)}`);
+  }
+}
 
 export function startVoyage() {
   const data: VoyageData = JSON.parse(document.getElementById('voyage-data')!.textContent!);
   const $ = <T extends Element>(sel: string) => document.querySelector(sel) as T;
 
   const viewport = $<HTMLElement>('#viewport');
-  const world = $<HTMLElement>('#world');
-  const ship = $<SVGGElement>('#ship');
-  const shipBody = $<SVGGElement>('.ship__body');
   const scroll = $<HTMLElement>('#scroll');
-  const timeline = $<HTMLElement>('#timeline');
-  const timelineView = $<HTMLElement>('#timeline-view');
-  const timelineShip = $<HTMLImageElement>('#timeline-ship');
-  const sailedPath = $<SVGPathElement>('#route-sailed');
   const banner = document.getElementById('banner');
-  const segments = Array.from(document.querySelectorAll<SVGPathElement>('.route path'));
   const islandLinks = Array.from(document.querySelectorAll<SVGAElement>('.island'));
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const isPhone = matchMedia('(max-width: 720px)');
+  const isPortrait = matchMedia(PORTRAIT);
 
-  /* ---------- route geometry ---------- */
-  // Stop 0 is home port; stop k (k ≥ 1) is island k-1.
-  const segLen = segments.map((s) => s.getTotalLength());
-  const stopAt: number[] = [0];
-  segLen.forEach((l, i) => stopAt.push(stopAt[i] + l));
-  const totalLen = stopAt[stopAt.length - 1];
+  const charts: Record<Orient, Chart> = { h: new Chart('h', data.charts.h), v: new Chart('v', data.charts.v) };
+  let chart = charts[isPortrait.matches ? 'v' : 'h'];
+  chart.measure();
   const stopOf = (id: string | null) => (id ? data.islands.findIndex((i) => i.id === id) + 1 : 0);
 
-  // Sample the whole route once (every STEP units): sailing and the red trail
-  // then read from this table instead of measuring SVG paths every frame.
-  const STEP = 6;
-  const samples: Pt[] = [];
-  for (let L = 0, i = 0; L <= totalLen + STEP; L += STEP) {
-    const len = Math.min(L, totalLen);
-    while (i < segments.length - 1 && len > stopAt[i + 1]) i++;
-    const p = segments.length ? segments[i].getPointAtLength(len - stopAt[i]) : data.home;
-    samples.push({ x: p.x, y: p.y });
-    if (len >= totalLen) break;
-  }
-
-  function pointAt(len: number): Pt {
-    const t = Math.max(0, Math.min(totalLen, len)) / STEP;
-    const i = Math.min(samples.length - 1, Math.floor(t));
-    const a = samples[i], b = samples[Math.min(samples.length - 1, i + 1)], k = t - i;
-    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
-  }
-
-  /** The stretch already sailed is redrawn in red, up to the farthest point reached. */
-  let sailedMax = 0;
-  function updateSailed(len: number) {
-    if (len <= sailedMax + 0.5) return;
-    sailedMax = len;
-    const n = Math.floor(len / STEP);
-    let d = '';
-    for (let i = 0; i <= n && i < samples.length; i++) d += (i ? 'L' : 'M') + samples[i].x.toFixed(1) + ' ' + samples[i].y.toFixed(1);
-    const end = pointAt(len);
-    sailedPath.setAttribute('d', d + `L${end.x.toFixed(1)} ${end.y.toFixed(1)}`);
-  }
-
   /* ---------- state ---------- */
-  let shipLen = stopAt[stopOf(data.active)] ?? 0;
-  let shipPos = pointAt(shipLen);
+  let shipLen = chart.stopAt[stopOf(data.active)] ?? 0;
+  let shipPos = chart.pointAt(shipLen);
   let openId: string | null = data.active;
   let scale = 1;
-  const cam = { x: shipPos.x, y: data.height / 2 };
+  const cam = { x: shipPos.x, y: shipPos.y };
   let follow = true; // camera tracks the ship until the visitor pans
   let sailToken = 0;
+  let destStop: number | null = null; // where the ship is headed, while sailing
 
   /* ---------- camera ---------- */
   function sheetHeight() {
@@ -111,19 +163,29 @@ export function startVoyage() {
     const sh = sheetHeight();
     // With the bottom sheet open, aim at the gap between the top controls and the sheet.
     const top = sh ? 76 : 0;
-    return { fx: (vw - panelWidth()) / 2, fy: top + (vh - sh - top) / 2, vw, vh };
+    return { fx: (vw - panelWidth()) / 2, fy: top + (vh - sh - top) / 2, vw, vh, sh };
+  }
+  /**
+   * Keep the chart covering the screen region [a0, a1] on one axis, with `f` the
+   * focus point there. A chart smaller than the region is centered in it.
+   */
+  function clampAxis(c: number, size: number, f: number, a0: number, a1: number) {
+    if (size * scale <= a1 - a0) return size / 2 + (f - (a0 + a1) / 2) / scale;
+    return Math.max((f - a0) / scale, Math.min(size - (a1 - f) / scale, c));
   }
   function clampCam() {
-    const { fx, vw } = focus();
-    const minX = fx / scale;
-    const maxX = data.width - (vw - fx) / scale;
-    cam.x = minX > maxX ? data.width / 2 : Math.max(minX, Math.min(maxX, cam.x));
-    // Vertically the chart fits the screen, except on phones with the bottom
-    // sheet open: then the camera lifts so the ship stays above the sheet.
-    if (!sheetHeight()) cam.y = data.height / 2;
-    else {
-      const { fy } = focus();
-      cam.y = Math.max(fy / scale, Math.min(data.height - fy / scale, cam.y));
+    const { fx, fy, vw, vh, sh } = focus();
+    const { x: W, y: H } = chart.size;
+    if (chart.orient === 'h') {
+      cam.x = clampAxis(cam.x, W, fx, 0, vw);
+      // Vertically the chart fits the screen, except on phones with the bottom
+      // sheet open: then the camera lifts so the ship stays above the sheet.
+      cam.y = sh ? Math.max(fy / scale, Math.min(H - fy / scale, cam.y)) : clampAxis(cam.y, H, fy, 0, vh);
+    } else {
+      cam.x = clampAxis(cam.x, W, fx, 0, vw - panelWidth());
+      // The chart's south end scrolls clear of the timeline strip.
+      const bottom = sh ? vh - sh : chart.timeline.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+      cam.y = clampAxis(cam.y, H, fy, 0, bottom);
     }
   }
   function render() {
@@ -131,34 +193,57 @@ export function startVoyage() {
     const { fx, fy } = focus();
     const tx = fx - cam.x * scale;
     const ty = fy - cam.y * scale;
-    world.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+    chart.world.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
     // the visible stretch, bracketed on the timeline strip
-    const vw = viewport.clientWidth / scale;
-    const left = Math.max(0, -tx / scale);
-    timelineView.style.left = `${(left / data.width) * 100}%`;
-    timelineView.style.width = `${(Math.min(vw, data.width - left) / data.width) * 100}%`;
+    const h = chart.orient === 'h';
+    const seen = (h ? viewport.clientWidth : viewport.clientHeight) / scale;
+    const start = Math.max(0, -(h ? tx : ty) / scale);
+    chart.timelineView.style.left = `${(start / chart.length) * 100}%`;
+    chart.timelineView.style.width = `${(Math.min(seen, chart.length - start) / chart.length) * 100}%`;
   }
   function resize() {
-    scale = Math.max(0.5, Math.min(1.15, viewport.clientHeight / data.height));
+    scale =
+      chart.orient === 'h'
+        ? Math.max(0.5, Math.min(1.15, viewport.clientHeight / chart.size.y))
+        : Math.max(0.3, Math.min(1.2, viewport.clientWidth / chart.size.x));
     if (follow) {
       cam.x = shipPos.x;
       cam.y = shipPos.y;
     }
     render();
   }
-  function placeShip(p: Pt, heading?: number) {
+  function placeShip(p: Pt, heading?: Pt) {
     shipPos = p;
-    ship.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
-    if (heading !== undefined && Math.abs(heading) > 0.01) {
-      shipBody.classList.toggle('is-west', heading < 0);
-      timelineShip.classList.toggle('is-west', heading < 0);
+    chart.ship.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+    if (heading) {
+      // The ship faces left or right; on the strip, "west" means back towards home port.
+      if (Math.abs(heading.x) > 0.01) chart.shipBody.classList.toggle('is-west', heading.x < 0);
+      const back = chart.along(heading);
+      if (Math.abs(back) > 0.01) chart.timelineShip.classList.toggle('is-west', back < 0);
     }
-    timelineShip.style.left = `${(p.x / data.width) * 100}%`;
-    updateSailed(shipLen);
+    chart.timelineShip.style.left = `${(chart.along(p) / chart.length) * 100}%`;
+    chart.updateSailed(shipLen);
     if (follow) {
       cam.x = p.x;
       cam.y = p.y;
     }
+  }
+
+  /** The screen turned: carry the ship, trail and view over to the other chart. */
+  function switchChart() {
+    const next = charts[isPortrait.matches ? 'v' : 'h'];
+    if (next === chart) return;
+    sailToken++; // a voyage in progress lands where it was headed
+    const target = destStop ?? chart.toStops(shipLen);
+    destStop = null;
+    const trail = chart.toStops(chart.sailedMax);
+    chart = next;
+    chart.measure();
+    shipLen = chart.fromStops(target);
+    chart.updateSailed(Math.max(shipLen, chart.fromStops(trail)), true);
+    follow = true;
+    placeShip(chart.pointAt(shipLen));
+    resize();
   }
 
   /* ---------- sailing ---------- */
@@ -166,13 +251,17 @@ export function startVoyage() {
 
   function sail(toStop: number): Promise<void> {
     const token = ++sailToken;
+    destStop = toStop;
     const from = shipLen;
-    const to = stopAt[toStop];
+    const to = chart.stopAt[toStop];
     const dist = Math.abs(to - from);
     follow = true;
     if (reducedMotion.matches || dist < 1) {
       shipLen = to;
-      placeShip(pointAt(to), to - from);
+      const end = chart.pointAt(to);
+      const start = chart.pointAt(from);
+      destStop = null;
+      placeShip(end, { x: end.x - start.x, y: end.y - start.y });
       render();
       return Promise.resolve();
     }
@@ -184,12 +273,15 @@ export function startVoyage() {
         if (token !== sailToken) return resolve();
         const t = Math.min(1, (now - start) / duration);
         shipLen = from + (to - from) * ease(t);
-        const p = pointAt(shipLen);
-        const ahead = pointAt(shipLen + Math.sign(to - from) * 6);
-        placeShip(p, ahead.x - p.x);
+        const p = chart.pointAt(shipLen);
+        const ahead = chart.pointAt(shipLen + Math.sign(to - from) * 6);
+        placeShip(p, { x: ahead.x - p.x, y: ahead.y - p.y });
         render();
         if (t < 1) requestAnimationFrame(step);
-        else resolve();
+        else {
+          destStop = null;
+          resolve();
+        }
       };
       requestAnimationFrame(step);
     });
@@ -263,11 +355,11 @@ export function startVoyage() {
       return;
     }
     const targetStop = stopOf(id);
-    const docked = Math.abs(stopAt[targetStop] - shipLen) < 1;
+    const docked = Math.abs(chart.stopAt[targetStop] - shipLen) < 1;
     if (openId && openId !== id) closeScroll();
     if (!docked) await sail(targetStop);
     // A newer trip may have started while we were sailing.
-    if (Math.abs(stopAt[targetStop] - shipLen) < 1) openScroll(id, true);
+    if (Math.abs(chart.stopAt[targetStop] - shipLen) < 1) openScroll(id, true);
   }
 
   history.replaceState({ voyage: true, island: data.active } satisfies HistoryState, '');
@@ -317,13 +409,14 @@ export function startVoyage() {
   // Tabbing to an island that's off-screen pans the camera to it.
   islandLinks.forEach((a) =>
     a.addEventListener('focus', () => {
-      const isl = islandById.get(a.dataset.sail!);
-      if (!isl) return;
+      const k = stopOf(a.dataset.sail!) - 1;
+      const pos = chart.data.pos[k];
+      if (!pos || !chart.world.contains(a)) return;
       const r = a.getBoundingClientRect();
-      const { vw } = focus();
-      if (r.left < 0 || r.right > vw - panelWidth()) {
+      const { vw, vh, sh } = focus();
+      if (r.left < 0 || r.right > vw - panelWidth() || r.top < 0 || r.bottom > vh - sh) {
         follow = false;
-        cam.x = isl.x;
+        [cam.x, cam.y] = pos;
         render();
       }
     }),
@@ -371,7 +464,8 @@ export function startVoyage() {
       const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? viewport.clientWidth : 1;
       const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * unit;
       follow = false;
-      cam.x += d / scale;
+      if (chart.orient === 'h') cam.x += d / scale;
+      else cam.y += d / scale;
       render();
     },
     { passive: false },
@@ -379,30 +473,37 @@ export function startVoyage() {
 
   // Arrow keys pan when the chart itself has focus.
   viewport.addEventListener('keydown', (e) => {
-    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    const keys: Record<string, number> = chart.orient === 'h' ? { ArrowLeft: -1, ArrowRight: 1 } : { ArrowUp: -1, ArrowDown: 1 };
+    const step = keys[e.key];
     if (!step || e.target !== viewport) return;
     e.preventDefault();
     follow = false;
-    cam.x += (step * 200) / scale;
+    if (chart.orient === 'h') cam.x += (step * 200) / scale;
+    else cam.y += (step * 200) / scale;
     render();
   });
 
   /* ---------- timeline strip (bottom border) ---------- */
   let miniDragging = false;
   const miniJump = (e: PointerEvent) => {
-    const r = timeline.getBoundingClientRect();
+    const r = chart.timeline.getBoundingClientRect();
     follow = false;
-    cam.x = ((e.clientX - r.left) / r.width) * data.width;
+    const at = ((e.clientX - r.left) / r.width) * chart.length;
+    if (chart.orient === 'h') cam.x = at;
+    else cam.y = at;
     render();
   };
-  timeline.addEventListener('pointerdown', (e) => {
-    miniDragging = true;
-    timeline.setPointerCapture(e.pointerId);
-    miniJump(e);
-  });
-  timeline.addEventListener('pointermove', (e) => miniDragging && miniJump(e));
-  timeline.addEventListener('pointerup', () => (miniDragging = false));
-  timeline.addEventListener('pointercancel', () => (miniDragging = false));
+  for (const c of Object.values(charts)) {
+    const tl = c.timeline;
+    tl.addEventListener('pointerdown', (e) => {
+      miniDragging = true;
+      tl.setPointerCapture(e.pointerId);
+      miniJump(e);
+    });
+    tl.addEventListener('pointermove', (e) => miniDragging && miniJump(e));
+    tl.addEventListener('pointerup', () => (miniDragging = false));
+    tl.addEventListener('pointercancel', () => (miniDragging = false));
+  }
 
   /* ---------- visited ✗ marks ---------- */
   function readVisited(): string[] {
@@ -434,14 +535,15 @@ export function startVoyage() {
   banner?.querySelector('button')?.addEventListener('click', hideBanner);
 
   /* ---------- start ---------- */
-  updateSailed(shipLen);
-  timelineShip.style.left = `${(shipPos.x / data.width) * 100}%`;
+  chart.updateSailed(shipLen);
+  chart.timelineShip.style.left = `${(chart.along(shipPos) / chart.length) * 100}%`;
   if (data.active) {
     // Direct link: docked, scroll already open (no sail animation).
     openScroll(data.active, false);
   }
   addEventListener('resize', resize);
   isPhone.addEventListener('change', resize);
+  isPortrait.addEventListener('change', switchChart);
   resize();
   if (!reducedMotion.matches && !sessionStorageFlag('intro-seen')) viewport.classList.add('intro');
 }

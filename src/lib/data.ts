@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { FIXED, HOME_PORT, MAP_H, mapWidth, placeProject, routeSegments } from './layout';
+import { SPEC, mapLength, placeProject, routeSegments, type Orient } from './layout';
 
 export type Project = CollectionEntry<'projects'>;
 export type FixedIsland = CollectionEntry<'islands'>;
@@ -32,43 +32,42 @@ export async function getProjects() {
 export async function getFixed() {
   const entries = await getCollection('islands');
   const byId = Object.fromEntries(entries.map((e) => [e.id, e]));
-  return FIXED.map((f) => {
+  return SPEC.h.fixed.map((f) => {
     const entry = byId[f.id];
     if (!entry) throw new Error(`Missing src/content/islands/${f.id}.md`);
     return entry;
   });
 }
 
-export async function getMap() {
-  const [fixed, projects] = await Promise.all([getFixed(), getProjects()]);
+export type VoyageMap = Awaited<ReturnType<typeof getMap>>;
 
-  const dockFor = (x: number, y: number, size: number) => ({
-    x: Math.round(x - size * 0.48),
-    y: Math.round(y + size * 0.12),
-  });
+/** The chart for one orientation: "h" (west → east) or "v" (north → south, portrait phones). */
+export async function getMap(o: Orient = 'h') {
+  const [fixed, projects] = await Promise.all([getFixed(), getProjects()]);
+  const spec = SPEC[o];
 
   const islands: MapIsland[] = [
-    ...FIXED.map((f, i) => ({
+    ...spec.fixed.map((f, i) => ({
       id: f.id,
       href: url(`${f.id}/`),
       label: fixed[i].data.label,
       x: f.x,
       y: f.y,
-      dock: dockFor(f.x, f.y, f.size),
+      dock: spec.dock(f.x, f.y, f.size),
       art: f.art,
       size: f.size,
       kind: 'fixed' as const,
       featured: false,
     })),
     ...projects.map((p, i) => {
-      const pos = placeProject({ slug: p.id, island: p.data.island, position: p.data.position }, i);
+      const pos = placeProject({ slug: p.id, island: p.data.island, position: p.data.position }, i, o);
       return {
         id: `projects/${p.id}`,
         href: url(`projects/${p.id}/`),
         label: p.data.title,
         summary: p.data.summary,
         ...pos,
-        dock: dockFor(pos.x, pos.y, pos.size),
+        dock: spec.dock(pos.x, pos.y, pos.size),
         kind: p.data.type,
         featured: p.data.featured,
         placement: p.data.placement,
@@ -77,7 +76,9 @@ export async function getMap() {
     }),
   ];
 
-  const route = routeSegments([HOME_PORT, ...islands.map((i) => i.dock)]);
-  const width = mapWidth(projects.length);
-  return { islands, route, width, height: MAP_H, fixed, projects, home: HOME_PORT };
+  const route = routeSegments([spec.home, ...islands.map((i) => i.dock)]);
+  const length = mapLength(projects.length, o);
+  const width = o === 'h' ? length : spec.across;
+  const height = o === 'h' ? spec.across : length;
+  return { orient: o, islands, route, width, height, length, fixed, projects, home: spec.home };
 }

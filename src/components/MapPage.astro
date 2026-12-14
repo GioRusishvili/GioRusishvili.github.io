@@ -17,29 +17,32 @@ interface Props {
   image?: string;
 }
 const { active, title, description, image } = Astro.props;
-const map = await getMap();
+// Two layouts of the same voyage: across the screen, and down it for portrait phones.
+// Both are rendered; CSS shows the one that fits and the script drives that one.
+const maps = [await getMap('h'), await getMap('v')];
+const [map] = maps;
 const { islands, fixed, projects } = map;
-const activeIsland = islands.find((i) => i.id === active);
-const shipAt = activeIsland?.dock ?? map.home;
+const activeIndex = islands.findIndex((i) => i.id === active);
+const activeStop = activeIndex + 1;
+const along = (m: (typeof maps)[number], p: { x: number; y: number }) => (m.orient === 'h' ? p.x : p.y);
 
 const titles: Record<string, string> = {};
 for (const i of islands) titles[i.id] = `${i.label} | Gio Rusishvili`;
 
 const clientData = {
-  home: map.home,
-  width: map.width,
-  height: map.height,
+  charts: Object.fromEntries(
+    maps.map((m) => [m.orient, { width: m.width, height: m.height, home: m.home, pos: m.islands.map((i) => [i.x, i.y]) }]),
+  ),
   homeHref: url(),
   homeTitle: 'Gio Rusishvili | Portfolio',
   active: active ?? null,
-  islands: islands.map((i) => ({ id: i.id, href: i.href, title: titles[i.id], dock: i.dock, x: i.x, y: i.y })),
+  islands: islands.map((i) => ({ id: i.id, href: i.href, title: titles[i.id] })),
   featured: islands.filter((i) => i.featured).map((i) => i.id),
 };
 const panelId = (id: string) => `scroll-${id.replace('/', '-')}`;
-const pct = (x: number) => `${((x / map.width) * 100).toFixed(3)}%`;
+const pct = (m: (typeof maps)[number], p: { x: number; y: number }) => `${((along(m, p) / m.length) * 100).toFixed(3)}%`;
 // first island of each year, for the timeline strip
-const years: { year: string; x: number }[] = [];
-for (const i of islands) if (i.year && !years.some((y) => y.year === i.year)) years.push({ year: i.year, x: i.x });
+const firstOfYear = islands.filter((i, k) => i.year && islands.findIndex((j) => j.year === i.year) === k);
 ---
 
 <Base title={title} description={description} image={image} bodyClass="voyage">
@@ -60,9 +63,22 @@ for (const i of islands) if (i.year && !years.some((y) => y.year === i.year)) ye
   </a>
 
   <main id="viewport" class="viewport" tabindex="-1">
-    <div id="world" class="world" style={`width:${map.width}px;height:${map.height}px`}>
-      <Chart islands={islands} route={map.route} width={map.width} height={map.height} home={map.home} shipAt={shipAt} activeStop={activeIsland ? islands.indexOf(activeIsland) + 1 : 0} />
-    </div>
+    {
+      maps.map((m) => (
+        <div class={`world world--${m.orient}`} data-orient={m.orient} style={`width:${m.width}px;height:${m.height}px`}>
+          <Chart
+            orient={m.orient}
+            islands={m.islands}
+            route={m.route}
+            width={m.width}
+            height={m.height}
+            home={m.home}
+            shipAt={m.islands[activeIndex]?.dock ?? m.home}
+            activeStop={activeStop}
+          />
+        </div>
+      ))
+    }
   </main>
 
   {
@@ -139,20 +155,26 @@ for (const i of islands) if (i.year && !years.some((y) => y.year === i.year)) ye
   <div class="sheet-edge" aria-hidden="true" style={`border-image-source: url(${url('art/sheet-edge.svg')})`}></div>
 
   <!-- the bottom border doubles as a timeline: click or drag to jump along the voyage -->
-  <div class="timeline" id="timeline" aria-hidden="true">
-    <div class="timeline__scale"></div>
-    <span class="timeline__home" style={`left:${pct(map.home.x)}`}>⚓</span>
-    {years.map((y) => (
-      <span class="timeline__year" style={`left:${pct(y.x)}`}>
-        {y.year}
-      </span>
-    ))}
-    {islands.map((i) => (
-      <span class:list={['timeline__isle', { 'timeline__isle--star': i.featured }]} style={`left:${pct(i.x)}`} />
-    ))}
-    <span class="timeline__view" id="timeline-view"></span>
-    <img class="timeline__ship" id="timeline-ship" src={url('art/ship.svg')} alt="" style={`left:${pct(shipAt.x)}`} />
-  </div>
+  {
+    maps.map((m) => (
+      <div class={`timeline timeline--${m.orient}`} data-orient={m.orient} aria-hidden="true">
+        <div class="timeline__scale" />
+        <span class="timeline__home" style={`left:${pct(m, m.home)}`}>
+          ⚓
+        </span>
+        {firstOfYear.map((i) => (
+          <span class="timeline__year" style={`left:${pct(m, m.islands[islands.indexOf(i)])}`}>
+            {i.year}
+          </span>
+        ))}
+        {m.islands.map((i) => (
+          <span class:list={['timeline__isle', { 'timeline__isle--star': i.featured }]} style={`left:${pct(m, i)}`} />
+        ))}
+        <span class="timeline__view" />
+        <img class="timeline__ship" src={url('art/ship.svg')} alt="" style={`left:${pct(m, m.islands[activeIndex]?.dock ?? m.home)}`} />
+      </div>
+    ))
+  }
 
   <aside class:list={['scroll', { 'is-open': !!active }]} id="scroll" aria-label="Island details" data-open={active ? 'true' : undefined}>
     <div class="scroll__rod scroll__rod--top" aria-hidden="true"></div>

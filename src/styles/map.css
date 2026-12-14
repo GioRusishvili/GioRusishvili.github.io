@@ -72,6 +72,34 @@ html.js .viewport.intro {
   }
 }
 
+/* Portrait phones get the vertical chart: home port at the top, voyages below.
+   (Keep this query in step with PORTRAIT in scripts/voyage.ts.) */
+.world--v,
+.timeline--v {
+  display: none;
+}
+@media (orientation: portrait) and (max-width: 900px) {
+  .world--h,
+  .timeline--h {
+    display: none;
+  }
+  .world--v,
+  .timeline--v {
+    display: block;
+  }
+  html.js .viewport.intro {
+    animation-name: chart-unroll-down;
+  }
+}
+@keyframes chart-unroll-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
 /* ---------- chart typography ---------- */
 .chart__label {
   font-family: var(--font-map);

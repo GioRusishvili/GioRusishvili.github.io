@@ -1,31 +1,76 @@
 /**
  * Map geometry. Pure functions of the content, so the same content always
  * produces the same map, and adding a project never moves existing islands.
+ *
+ * Two orientations share the same data and the same seeded offsets:
+ * - "h" (default): the voyage runs west → east, home port on the west coast.
+ * - "v" (portrait phones): the voyage runs north → south, home port on the north coast.
+ * Positions are worked out as (along, across) the voyage and then mapped onto x/y.
  */
 
-export const MAP_H = 1000;
+export type Orient = 'h' | 'v';
+type Pt = { x: number; y: number };
+
 export const ISLAND_VARIANTS = ['palm', 'volcano', 'rocky', 'fort', 'shipwreck', 'twin'] as const;
 
 /** Width of the mainland west of the coast (room for the legend to sit over land). */
 export const WEST = 300;
 
-/** Where the voyage starts: the harbor on the west coast. */
-export const HOME_PORT = { x: WEST + 235, y: 545 };
+interface OrientSpec {
+  /** size of the chart across the voyage (height for "h", width for "v") */
+  across: number;
+  home: Pt;
+  projectStart: number;
+  spacing: number;
+  zig: [number, number];
+  minLength: number;
+  endMargin: number;
+  fixed: { id: string; x: number; y: number; art: string; size: number }[];
+  /** where the ship docks relative to an island of a given size */
+  dock: (x: number, y: number, size: number) => Pt;
+}
 
-const PROJECT_START_X = WEST + 1700;
-const PROJECT_SPACING = 500;
-const ZIG = [330, 690]; // alternating up / down
-const JITTER_X = 55;
-const JITTER_Y = 60;
+export const SPEC: Record<Orient, OrientSpec> = {
+  h: {
+    across: 1000,
+    home: { x: WEST + 235, y: 545 },
+    projectStart: WEST + 1700,
+    spacing: 500,
+    zig: [330, 690],
+    minLength: 2600,
+    endMargin: 760,
+    fixed: [
+      { id: 'about', x: WEST + 520, y: 290, art: 'quarters', size: 250 },
+      { id: 'contact', x: WEST + 590, y: 770, art: 'bottle', size: 225 },
+      { id: 'skills', x: WEST + 920, y: 300, art: 'cargo', size: 250 },
+      { id: 'resume', x: WEST + 1080, y: 740, art: 'papers', size: 240 },
+      { id: 'art', x: WEST + 1360, y: 500, art: 'gallery', size: 180 },
+    ],
+    // ship comes in from the west, docking at the island's left shore
+    dock: (x, y, size) => ({ x: Math.round(x - size * 0.48), y: Math.round(y + size * 0.12) }),
+  },
+  v: {
+    across: 760,
+    home: { x: 385, y: 400 },
+    projectStart: 1740,
+    spacing: 440,
+    zig: [215, 545],
+    minLength: 2400,
+    endMargin: 640,
+    fixed: [
+      { id: 'about', x: 205, y: 660, art: 'quarters', size: 250 },
+      { id: 'contact', x: 555, y: 750, art: 'bottle', size: 225 },
+      { id: 'skills', x: 210, y: 1030, art: 'cargo', size: 250 },
+      { id: 'resume', x: 555, y: 1110, art: 'papers', size: 240 },
+      { id: 'art', x: 380, y: 1390, art: 'gallery', size: 180 },
+    ],
+    // ship comes in from the north, docking off the island's upper-left shore
+    dock: (x, y, size) => ({ x: Math.round(x - size * 0.3), y: Math.round(y - size * 0.26) }),
+  },
+};
 
-/** Fixed islands around home port, in voyage order. */
-export const FIXED = [
-  { id: 'about', x: WEST + 520, y: 290, art: 'quarters', size: 250 },
-  { id: 'contact', x: WEST + 590, y: 770, art: 'bottle', size: 225 },
-  { id: 'skills', x: WEST + 920, y: 300, art: 'cargo', size: 250 },
-  { id: 'resume', x: WEST + 1080, y: 740, art: 'papers', size: 240 },
-  { id: 'art', x: WEST + 1360, y: 500, art: 'gallery', size: 180 },
-] as const;
+const JITTER_ALONG = 55;
+const JITTER_ACROSS = 60;
 
 /* ---------- seeded randomness ---------- */
 
@@ -58,24 +103,31 @@ export interface ProjectInput {
   position?: { x: number; y: number };
 }
 
-export function placeProject(p: ProjectInput, index: number) {
+export function placeProject(p: ProjectInput, index: number, o: Orient = 'h') {
+  const s = SPEC[o];
   const rand = seeded(p.slug);
-  const jx = (rand() * 2 - 1) * JITTER_X;
-  const jy = (rand() * 2 - 1) * JITTER_Y;
+  const jAlong = (rand() * 2 - 1) * JITTER_ALONG;
+  const jAcross = (rand() * 2 - 1) * JITTER_ACROSS;
   const pick = ISLAND_VARIANTS[Math.floor(rand() * ISLAND_VARIANTS.length)];
   const art = p.island && (ISLAND_VARIANTS as readonly string[]).includes(p.island) ? p.island : pick;
-  const x = p.position?.x ?? Math.round(PROJECT_START_X + index * PROJECT_SPACING + jx);
-  const y = p.position?.y ?? Math.round(ZIG[index % 2] + jy);
-  return { x, y, art, size: 260 };
+  let along = Math.round(s.projectStart + index * s.spacing + jAlong);
+  let across = Math.round(s.zig[index % 2] + jAcross * (s.across / 1000));
+  // A manual `position` is given in horizontal-chart units; map it onto this orientation.
+  if (p.position) {
+    along = Math.round(p.position.x - SPEC.h.projectStart + s.projectStart);
+    across = Math.round((p.position.y / SPEC.h.across) * s.across);
+  }
+  const pt = o === 'h' ? { x: along, y: across } : { x: across, y: along };
+  return { ...pt, art, size: 260 };
 }
 
-export function mapWidth(projectCount: number) {
-  return Math.max(2600, PROJECT_START_X + Math.max(0, projectCount - 1) * PROJECT_SPACING + 760);
+/** Length of the chart along the voyage (width for "h", height for "v"). */
+export function mapLength(projectCount: number, o: Orient = 'h') {
+  const s = SPEC[o];
+  return Math.max(s.minLength, s.projectStart + Math.max(0, projectCount - 1) * s.spacing + s.endMargin);
 }
 
 /* ---------- route ---------- */
-
-type Pt = { x: number; y: number };
 
 /**
  * One smooth cubic segment per leg (Catmull-Rom → Bézier), so the client can
@@ -98,16 +150,20 @@ export function routeSegments(points: Pt[]): string[] {
 }
 
 /**
- * Scattered wave marks for the sea. Seeded per 500px strip, so the marks in
- * existing waters stay put when the map grows east.
+ * Scattered wave marks for the sea. Seeded per 500-unit strip along the voyage,
+ * so the marks in existing waters stay put when the map grows.
  */
-export function waveMarks(width: number, avoid: Pt[]) {
+export function waveMarks(length: number, o: Orient, avoid: Pt[]) {
+  const s = SPEC[o];
+  const start = o === 'h' ? WEST + 250 : 470; // skip the mainland
   const marks: Pt[] = [];
-  for (let strip = Math.floor((WEST + 250) / 500); strip * 500 < width - 80; strip++) {
-    const rand = seeded(`waves-${strip}`);
+  for (let strip = Math.floor(start / 500); strip * 500 < length - 80; strip++) {
+    const rand = seeded(`waves-${o === 'h' ? '' : 'v'}${strip}`);
     for (let i = 0; i < 9; i++) {
-      const p = { x: Math.round(strip * 500 + rand() * 500), y: Math.round(60 + rand() * (MAP_H - 120)) };
-      if (p.x < WEST + 250 || p.x > width - 80) continue;
+      const along = Math.round(strip * 500 + rand() * 500);
+      const across = Math.round(o === 'h' ? 60 + rand() * (s.across - 120) : 50 + rand() * (s.across - 100));
+      if (along < start || along > length - 80) continue;
+      const p = o === 'h' ? { x: along, y: across } : { x: across, y: along };
       if (avoid.every((a) => Math.hypot(a.x - p.x, a.y - p.y) > 175)) marks.push(p);
     }
   }

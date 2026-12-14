@@ -1,12 +1,14 @@
 ---
 /**
- * The sea chart, engraved style. Everything is positioned in map units (height = 1000).
+ * The sea chart, engraved style. Everything is positioned in map units.
+ * "h" charts run west → east (height 1000); "v" charts run north → south (width 760).
  * Drawings come from public/art/ (one swappable file each); this file only places them.
  */
 import { url, type MapIsland } from '../lib/data';
-import { seeded, waveMarks, WEST } from '../lib/layout';
+import { seeded, waveMarks, WEST, type Orient } from '../lib/layout';
 
 interface Props {
+  orient: Orient;
   islands: MapIsland[];
   route: string[];
   width: number;
@@ -15,36 +17,48 @@ interface Props {
   shipAt: { x: number; y: number };
   activeStop: number;
 }
-const { islands, route, width: W, height: H, home, shipAt, activeStop } = Astro.props;
+const { orient, islands, route, width: W, height: H, home, shipAt, activeStop } = Astro.props;
+const V = orient === 'v';
+const L = V ? H : W; // length along the voyage
+const id = (name: string) => (V ? `${name}-v` : name); // gradient ids must be unique per page
 
 const art = (name: string) => url(`art/${name}.svg`);
-const compass = { x: WEST + 1560, y: 170, size: 210 };
+const compass = V ? { x: 590, y: 1570, size: 170 } : { x: WEST + 1560, y: 170, size: 210 };
 const cx = compass.x, cy = compass.y + 9;
 const rhumbs = Array.from({ length: 32 }, (_, i) => {
   const a = (i / 32) * Math.PI * 2;
-  const r = W * 1.2;
+  const r = L * 1.2;
   return { x2: Math.round(cx + Math.cos(a) * r), y2: Math.round(cy + Math.sin(a) * r), major: i % 4 === 0 };
 });
-const compass2 = { x: W - 470, y: 175, size: 150 };
+const compass2 = V ? { x: 150, y: H - 330, size: 130 } : { x: W - 470, y: 175, size: 150 };
+const title = V ? { x: W / 2, y: 150 } : { x: WEST + 760, y: 112 };
 
-const waves = waveMarks(W, [...islands, home, compass, compass2, { x: WEST + 760, y: 140 }]);
+const waves = waveMarks(L, orient, [...islands, home, compass, compass2, V ? { x: 460, y: H - 380 } : { x: WEST + 760, y: 140 }]);
 const wr = seeded('wave-shape');
 
 // Coffee and age stains, seeded per strip so they stay put as the map grows.
 const stains: { x: number; y: number; rx: number; ry: number; o: number }[] = [];
-for (let s = 0; s * 900 < W; s++) {
-  const r = seeded(`stain-${s}`);
+for (let s = 0; s * 900 < L; s++) {
+  const r = seeded(V ? `stain-v${s}` : `stain-${s}`);
   if (r() < 0.25) continue;
-  stains.push({ x: s * 900 + r() * 900, y: 120 + r() * 760, rx: 70 + r() * 150, ry: 60 + r() * 110, o: 0.5 + r() * 0.5 });
+  const along = s * 900 + r() * 900;
+  const across = V ? 60 + r() * (W - 120) : 120 + r() * 760;
+  stains.push({ x: V ? across : along, y: V ? along : across, rx: 70 + r() * 150, ry: 60 + r() * 110, o: 0.5 + r() * 0.5 });
 }
 
 const last = islands[islands.length - 1];
-const edgeX = W - 210;
+const edge = V ? H - 170 : W - 210;
+const futureD = !last
+  ? ''
+  : V
+    ? `M${last.dock.x} ${last.dock.y} C${last.dock.x} ${last.dock.y + 220} ${W / 2} ${edge - 180} ${W / 2} ${edge}`
+    : `M${last.dock.x} ${last.dock.y} C${last.dock.x + 220} ${last.dock.y} ${edge - 180} 500 ${edge} 500`;
+const note = V ? { x: W / 2, y: H - 100 } : { x: edge + 40, y: 560 };
 const sailedD = route.slice(0, activeStop).join(' ');
 ---
 
 <svg
-  class="chart"
+  class={`chart chart--${orient}`}
   viewBox={`0 0 ${W} ${H}`}
   width={W}
   height={H}
@@ -53,13 +67,13 @@ const sailedD = route.slice(0, activeStop).join(' ');
   aria-label="Sea chart of Gio's portfolio. Islands are listed in the legend."
 >
   <defs>
-    <radialGradient id="stain">
+    <radialGradient id={id('stain')}>
       <stop offset="0" stop-color="#7a4a1c" stop-opacity="0.07" />
       <stop offset="0.82" stop-color="#7a4a1c" stop-opacity="0.11" />
       <stop offset="0.9" stop-color="#6b3d14" stop-opacity="0.2" />
       <stop offset="1" stop-color="#6b3d14" stop-opacity="0" />
     </radialGradient>
-    <linearGradient id="fade-east" x1="0" x2="1">
+    <linearGradient id={id('fade-east')} x1="0" x2={V ? 0 : 1} y2={V ? 1 : 0}>
       <stop offset="0" stop-color="#3a2412" stop-opacity="0.6" />
       <stop offset="1" stop-color="#3a2412" stop-opacity="0" />
     </linearGradient>
@@ -67,7 +81,7 @@ const sailedD = route.slice(0, activeStop).join(' ');
 
   <!-- age stains -->
   <g class="stains">
-    {stains.map((s) => <ellipse cx={s.x} cy={s.y} rx={s.rx} ry={s.ry} fill="url(#stain)" opacity={s.o} />)}
+    {stains.map((s) => <ellipse cx={s.x} cy={s.y} rx={s.rx} ry={s.ry} fill={`url(#${id('stain')})`} opacity={s.o} />)}
   </g>
 
   <!-- rhumb lines from the compass -->
@@ -93,27 +107,33 @@ const sailedD = route.slice(0, activeStop).join(' ');
   </g>
 
   <!-- the home coast and harbor town -->
-  <image href={art('mainland')} x="0" y="0" width={WEST + 260} height={H} aria-hidden="true" />
-  <text class="chart__label chart__label--port" x={WEST + 70} y="648" text-anchor="middle">Home Port</text>
+  {
+    V ? (
+      <image href={art('mainland-north')} x="0" y="0" width={W} height="470" aria-hidden="true" />
+    ) : (
+      <image href={art('mainland')} x="0" y="0" width={WEST + 260} height={H} aria-hidden="true" />
+    )
+  }
+  <text class="chart__label chart__label--port" x={V ? 150 : WEST + 70} y={V ? 288 : 648} text-anchor="middle">Home Port</text>
 
-  <!-- the map's title, engraved into the open sea -->
+  <!-- the map's title, engraved into the open sea (on the land for portrait charts) -->
   <g class="chart__title" text-anchor="middle">
-    <text x={WEST + 760} y="112" class="chart__title-small">The Voyages of</text>
-    <text x={WEST + 760} y="160" class="chart__title-large">Gio Rusishvili</text>
+    <text x={title.x} y={title.y} class="chart__title-small">The Voyages of</text>
+    <text x={title.x} y={title.y + 48} class="chart__title-large">Gio Rusishvili</text>
   </g>
 
   <!-- dotted voyage route, and the stretch already sailed in red -->
   <g class="route" fill="none" stroke="#3a2412" stroke-width="2.6" stroke-dasharray="1 10" stroke-linecap="round">
     {route.map((d) => <path d={d} />)}
   </g>
-  <path id="route-sailed" class="route-sailed" d={sailedD} fill="none" />
+  <path class="route-sailed" d={sailedD} fill="none" />
   {
     last && (
       <path
         class="route-future"
-        d={`M${last.dock.x} ${last.dock.y} C${last.dock.x + 220} ${last.dock.y} ${edgeX - 180} 500 ${edgeX} 500`}
+        d={futureD}
         fill="none"
-        stroke="url(#fade-east)"
+        stroke={`url(#${id('fade-east')})`}
         stroke-width="2.6"
         stroke-dasharray="1 10"
         stroke-linecap="round"
@@ -124,12 +144,12 @@ const sailedD = route.slice(0, activeStop).join(' ');
   <!-- compass roses and the kraken -->
   <image href={art('compass')} x={compass.x - compass.size / 2} y={compass.y - compass.size / 2} width={compass.size} height={compass.size * 1.09} aria-hidden="true" />
   <image href={art('compass')} x={compass2.x - compass2.size / 2} y={compass2.y - compass2.size / 2} width={compass2.size} height={compass2.size * 1.09} aria-hidden="true" />
-  <image href={art('kraken')} x={W - 360} y="700" width="270" height="156" aria-hidden="true" />
+  <image href={art('kraken')} x={V ? W - 290 : W - 360} y={V ? H - 460 : 700} width="270" height="156" aria-hidden="true" />
 
-  <!-- uncharted east edge: the map grows this way -->
+  <!-- uncharted edge: the map grows this way -->
   <g class="uncharted" text-anchor="middle">
-    <text class="chart__label chart__label--note" x={edgeX + 40} y="560">Uncharted waters</text>
-    <text class="chart__note" x={edgeX + 40} y="590">More voyages to come</text>
+    <text class="chart__label chart__label--note" x={note.x} y={note.y}>Uncharted waters</text>
+    <text class="chart__note" x={note.x} y={note.y + 30}>More voyages to come</text>
   </g>
 
   <!-- islands -->
@@ -180,7 +200,7 @@ const sailedD = route.slice(0, activeStop).join(' ');
     }
   </g>
 
-  <g id="ship" class="ship" transform={`translate(${shipAt.x} ${shipAt.y})`} aria-hidden="true">
+  <g class="ship" transform={`translate(${shipAt.x} ${shipAt.y})`} aria-hidden="true">
     <g class="ship__body">
       <image href={art('ship')} x="-52" y="-74" width="104" height="91" />
     </g>

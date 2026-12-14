@@ -29,13 +29,18 @@ links:
 cover: art/covers/pathfinder.gif    # path inside public/, also the link-preview image
 coverAlt: The visualizer mid-search
 island: volcano                     # palm | volcano | rocky | fort | shipwreck | twin
-position: { x: 2400, y: 300 }       # only if you want to place it by hand
+position: { x: 2400, y: 300 }       # only if you want to place it by hand (wide-chart units)
 ---
 Write-up in normal Markdown.
 ```
 
 Push to `main` and the site rebuilds. Existing islands never move: each island's small random offset is
 seeded by its file name, and new projects are added further east.
+
+On portrait phones the same voyage is drawn top to bottom instead: home port at the top, projects
+continuing downward, with the same seeded offsets. Both layouts live in `src/lib/layout.ts` (`SPEC.h`
+and `SPEC.v`). The page carries both charts and shows the one that fits, so turning the phone keeps the
+ship at the same island.
 
 ## Edit the fixed islands
 
@@ -63,6 +68,7 @@ echoing coastlines. Keep to that look and the map stays consistent while you swa
 | `islands/palm.svg`, `volcano.svg`, `rocky.svg`, `fort.svg`, `shipwreck.svg`, `twin.svg` | Project island variants (4:3, island centred) |
 | `islands/quarters.svg`, `cargo.svg`, `bottle.svg`, `papers.svg`, `gallery.svg` | The five home-port islands |
 | `mainland.svg` | The home coast and harbor town (560×1000; the ship docks at x=535, y=545) |
+| `mainland-north.svg` | The same coast for the portrait chart, along the top (760×470; the ship docks at x=385, y=400; keep y≈120–210 clear for the title) |
 | `compass.svg`, `kraken.svg` | Decorations |
 | `chest.svg` | Drawn on featured islands |
 | `laurel.svg` | Frames hackathon placings ("2nd place") |
