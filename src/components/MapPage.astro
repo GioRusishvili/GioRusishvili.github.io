@@ -106,13 +106,13 @@ for (const i of islands) if (i.year && !years.some((y) => y.year === i.year)) ye
                     {i.label}
                   </a>
                   {i.featured && (
-                    <span class="legend__star" title="Featured">
+                    <span class="legend__star">
                       <span aria-hidden="true">★</span>
                       <span class="sr-only">(featured)</span>
                     </span>
                   )}
                   {i.kind === 'hackathon' && (
-                    <span class="legend__tag" title="Hackathon">
+                    <span class="legend__tag">
                       <span aria-hidden="true">⚑</span>
                       <span class="sr-only">(hackathon)</span>
                     </span>

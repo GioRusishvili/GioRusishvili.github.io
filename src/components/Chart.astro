@@ -146,7 +146,6 @@ const sailedD = route.slice(0, activeStop).join(' ');
             data-sail={isl.id}
             data-index={i + 1}
           >
-            <title>{isl.label}</title>
             {/* The whole island is the click target, not just its outline. */}
             <ellipse class="island__hit" cx={isl.x} cy={isl.y} rx={w * 0.5} ry={h * 0.46} />
             <ellipse class="island__ring" cx={isl.x} cy={isl.y + 2} rx={w * 0.55} ry={h * 0.48} />
