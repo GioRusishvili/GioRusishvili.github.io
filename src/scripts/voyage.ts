@@ -29,7 +29,7 @@ interface HistoryState {
 }
 
 const MAX_SAIL_MS = 1500;
-const VISITED_KEY = 'gio-voyage-visited';
+const OLD_VISITED_KEY = 'gio-voyage-visited';
 /** Keep in step with the media query in styles/map.css. */
 const PORTRAIT = '(orientation: portrait) and (max-width: 900px)';
 const STEP = 6; // route sample spacing, in map units
@@ -506,27 +506,17 @@ export function startVoyage() {
   }
 
   /* ---------- visited ✗ marks ---------- */
-  function readVisited(): string[] {
-    try {
-      return JSON.parse(localStorage.getItem(VISITED_KEY) || '[]');
-    } catch {
-      return [];
-    }
-  }
+  // Kept only while the page is open: a refresh or a new visit starts with a clean chart.
+  const visited = new Set<string>();
   function markVisited(id: string) {
-    const v = new Set(readVisited());
-    v.add(id);
-    try {
-      localStorage.setItem(VISITED_KEY, JSON.stringify([...v]));
-    } catch {
-      /* private mode or storage full: marks just won't persist */
-    }
-    paintVisited(v);
+    visited.add(id);
+    islandLinks.forEach((a) => a.classList.toggle('is-visited', visited.has(a.dataset.sail!)));
   }
-  function paintVisited(v: Set<string>) {
-    islandLinks.forEach((a) => a.classList.toggle('is-visited', v.has(a.dataset.sail!)));
+  try {
+    localStorage.removeItem(OLD_VISITED_KEY); // marks saved by earlier versions of the site
+  } catch {
+    /* storage blocked: nothing to clean up */
   }
-  paintVisited(new Set(readVisited()));
 
   /* ---------- banner ---------- */
   function hideBanner() {
