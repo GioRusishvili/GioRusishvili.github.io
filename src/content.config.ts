@@ -2,17 +2,17 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
-/** "2026-11", "2026-11-03" or a YAML date → "YYYY-MM" (used for ordering). */
+/** "2026-11", "2026-11-03" or a YAML date → "YYYY-MM" or "YYYY-MM-DD" (used for ordering). */
 const monthDate = z
   .union([z.string(), z.date()])
   .transform((v, ctx) => {
-    if (v instanceof Date) return v.toISOString().slice(0, 7);
-    const m = /^(\d{4})-(\d{1,2})/.exec(v.trim());
+    if (v instanceof Date) return v.toISOString().slice(0, 10);
+    const m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(v.trim());
     if (!m) {
       ctx.addIssue({ code: 'custom', message: `date must look like 2026-11, got "${v}"` });
       return z.NEVER;
     }
-    return `${m[1]}-${m[2].padStart(2, '0')}`;
+    return `${m[1]}-${m[2].padStart(2, '0')}` + (m[3] ? `-${m[3].padStart(2, '0')}` : '');
   });
 
 const projects = defineCollection({

@@ -13,6 +13,8 @@ const LINK_LABELS: Record<string, string> = {
   devpost: 'Devpost',
   paper: 'Read paper',
   slides: 'Slides',
+  pitch: 'Pitch deck',
+  server: 'Server code',
 };
 
 export function linkLabel(key: string) {

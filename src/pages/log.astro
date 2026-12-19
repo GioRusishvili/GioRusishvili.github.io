@@ -45,7 +45,7 @@ const prettyUrl = (u: string) => u.replace(/^mailto:/, '').replace(/^https?:\/\/
 
     <section aria-labelledby="h-about">
       <h2 id="h-about">About</h2>
-      <div class="prose"><AboutBio /></div>
+      <div class="prose log__bio"><AboutBio /></div>
       {
         about.seeking && (
           <p class="log__seeking">
@@ -91,7 +91,8 @@ const prettyUrl = (u: string) => u.replace(/^mailto:/, '').replace(/^https?:\/\/
                 {Object.entries(p.data.links).map(([k, href]) => (
                   <a href={href}>
                     {linkLabel(k)}
-                    <span class="print-url"> ({prettyUrl(href)})</span>
+                    {/* Long addresses (like Drive folders) stay clickable in the PDF but aren't printed. */}
+                    {prettyUrl(href).length <= 45 && <span class="print-url"> ({prettyUrl(href)})</span>}
                   </a>
                 ))}
               </p>
@@ -241,7 +242,11 @@ const prettyUrl = (u: string) => u.replace(/^mailto:/, '').replace(/^https?:\/\/
 
   @media print {
     @page {
-      margin: 14mm 16mm;
+      margin: 12mm 15mm;
+    }
+    /* The bio's closing line points around the map; on paper it isn't needed. */
+    .log__bio p:last-child {
+      display: none;
     }
     html,
     body.log {
@@ -289,7 +294,7 @@ const prettyUrl = (u: string) => u.replace(/^mailto:/, '').replace(/^https?:\/\/
       margin-bottom: 0.5em;
     }
     .log__project {
-      margin-bottom: 0.55rem;
+      margin-bottom: 0.45rem;
     }
     /* The header already lists every contact link. */
     .log__contact-section {
