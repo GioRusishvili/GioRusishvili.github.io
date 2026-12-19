@@ -23,7 +23,7 @@ const L = V ? H : W; // length along the voyage
 const id = (name: string) => (V ? `${name}-v` : name); // gradient ids must be unique per page
 
 const art = (name: string) => url(`art/${name}.svg`);
-const compass = V ? { x: 590, y: 1570, size: 170 } : { x: WEST + 1560, y: 170, size: 210 };
+const compass = V ? { x: 590, y: 1440, size: 170 } : { x: WEST + 1600, y: 770, size: 200 };
 const cx = compass.x, cy = compass.y + 9;
 const rhumbs = Array.from({ length: 32 }, (_, i) => {
   const a = (i / 32) * Math.PI * 2;

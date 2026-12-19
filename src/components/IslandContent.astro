@@ -97,25 +97,6 @@ const p = project?.data;
           </p>
         </div>
       )}
-
-      {fixed!.id === 'art' && (
-        <div>
-          <div class="prose"><Content /></div>
-          <ul class="gallery">
-            {(f.paintings ?? []).map((pt) => (
-              <li>
-                <figure>
-                  <img src={asset(pt.src)} alt={pt.alt} loading="lazy" width="400" height="300" />
-                  <figcaption>
-                    {pt.title}
-                    {pt.year && <span class="muted">, {pt.year}</span>}
-                  </figcaption>
-                </figure>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </>
   )
 }

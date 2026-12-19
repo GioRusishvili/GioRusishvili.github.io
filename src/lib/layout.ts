@@ -34,7 +34,7 @@ export const SPEC: Record<Orient, OrientSpec> = {
   h: {
     across: 1000,
     home: { x: WEST + 235, y: 545 },
-    projectStart: WEST + 1700,
+    projectStart: WEST + 1400,
     spacing: 500,
     zig: [330, 690],
     minLength: 2600,
@@ -44,7 +44,6 @@ export const SPEC: Record<Orient, OrientSpec> = {
       { id: 'contact', x: WEST + 590, y: 770, art: 'bottle', size: 225 },
       { id: 'skills', x: WEST + 920, y: 300, art: 'cargo', size: 250 },
       { id: 'resume', x: WEST + 1080, y: 740, art: 'papers', size: 240 },
-      { id: 'art', x: WEST + 1360, y: 500, art: 'gallery', size: 180 },
     ],
     // ship comes in from the west, docking at the island's left shore
     dock: (x, y, size) => ({ x: Math.round(x - size * 0.48), y: Math.round(y + size * 0.12) }),
@@ -52,7 +51,7 @@ export const SPEC: Record<Orient, OrientSpec> = {
   v: {
     across: 760,
     home: { x: 385, y: 400 },
-    projectStart: 1740,
+    projectStart: 1480,
     spacing: 440,
     zig: [215, 545],
     minLength: 2400,
@@ -62,7 +61,6 @@ export const SPEC: Record<Orient, OrientSpec> = {
       { id: 'contact', x: 555, y: 750, art: 'bottle', size: 225 },
       { id: 'skills', x: 210, y: 1030, art: 'cargo', size: 250 },
       { id: 'resume', x: 555, y: 1110, art: 'papers', size: 240 },
-      { id: 'art', x: 380, y: 1390, art: 'gallery', size: 180 },
     ],
     // ship comes in from the north, docking off the island's upper-left shore
     dock: (x, y, size) => ({ x: Math.round(x - size * 0.3), y: Math.round(y - size * 0.26) }),

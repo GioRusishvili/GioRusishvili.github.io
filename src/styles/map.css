@@ -729,29 +729,6 @@ body.scroll-open .log-button {
 }
 
 /* art */
-.gallery {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 1.2rem;
-}
-.gallery figure {
-  margin: 0;
-}
-.gallery img {
-  display: block;
-  width: 100%;
-  border: 6px solid #6f4b2c;
-  box-shadow: inset 0 0 0 1px var(--ink), 0 3px 8px rgb(58 36 18 / 0.35);
-}
-.gallery figcaption {
-  font-family: var(--font-map);
-  font-style: italic;
-  font-size: 1.05rem;
-  margin-top: 0.3rem;
-}
-
 .noscript-note {
   position: fixed;
   top: calc(var(--ui) + 76px);

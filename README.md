@@ -50,7 +50,6 @@ ship at the same island.
 | Cargo Hold (skills: Languages / Tools / Concepts) | `src/content/islands/skills.md` |
 | Message in a Bottle (contact links, Formspree ID) | `src/content/islands/contact.md` |
 | Ship's Papers (résumé PDF) | `src/content/islands/resume.md` + `public/resume.pdf` |
-| Gallery Isle (paintings) | `src/content/islands/art.md` + images in `public/art/gallery/` |
 
 The PDF résumé is kept in sync by hand. The quickest way is to open `/log/` and print it to PDF.
 
@@ -66,7 +65,7 @@ echoing coastlines. Keep to that look and the map stays consistent while you swa
 | --- | --- |
 | `ship.svg` | The ship. Draw it facing right with the waterline near the bottom; it flips when sailing west. |
 | `islands/palm.svg`, `volcano.svg`, `rocky.svg`, `fort.svg`, `shipwreck.svg`, `twin.svg` | Project island variants (4:3, island centred) |
-| `islands/quarters.svg`, `cargo.svg`, `bottle.svg`, `papers.svg`, `gallery.svg` | The five home-port islands |
+| `islands/quarters.svg`, `cargo.svg`, `bottle.svg`, `papers.svg` | The four home-port islands |
 | `mainland.svg` | The home coast and harbor town (560×1000; the ship docks at x=535, y=545) |
 | `mainland-north.svg` | The same coast for the portrait chart, along the top (760×470; the ship docks at x=385, y=400; keep y≈120–210 clear for the title) |
 | `compass.svg`, `kraken.svg` | Decorations |

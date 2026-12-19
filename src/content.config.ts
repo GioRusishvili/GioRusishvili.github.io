@@ -33,7 +33,7 @@ const projects = defineCollection({
   }),
 });
 
-/** The five fixed islands around home port. One file each in src/content/islands/. */
+/** The four fixed islands around home port. One file each in src/content/islands/. */
 const islands = defineCollection({
   loader: glob({ pattern: '*.md', base: './src/content/islands' }),
   schema: z.object({
@@ -51,10 +51,6 @@ const islands = defineCollection({
     formspree: z.string().optional(),
     // resume
     pdf: z.string().optional(),
-    // art
-    paintings: z
-      .array(z.object({ src: z.string(), title: z.string(), alt: z.string(), year: z.string().optional() }))
-      .optional(),
   }),
 });
 
