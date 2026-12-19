@@ -2,7 +2,8 @@
 label: Cargo Hold
 heading: Skills
 groups:
-  Languages: [C++, TypeScript, Python, Java, SQL]
-  Tools: [Git, Linux, Qt, React, Astro, Docker, PostgreSQL]
-  Concepts: [Algorithms & data structures, Graph search, REST APIs, Computer graphics, Testing]
+  Languages: [C, C++, TypeScript, SQL, Python]
+  Tools: [Next.js, React, Astro, Prisma, Docker, Linux, Git, GitHub Actions]
+  Databases: [PostgreSQL, SQL Server]
+  Focus: [Back-end engineering, Databases, Algorithms & data structures, Competitive programming]
 ---
